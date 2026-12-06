@@ -22,14 +22,15 @@ function applyLine(current, line, label, skipped, { loneDate = 'end' } = {}) {
     const result = { title: current.title, start: current.start, end: current.end, endTBD: current.endTBD };
     if (title) result.title = title;
     if (dateStr) {
-        const range = parseAdminDateRange(dateStr);
+        // A season's end is the moment the next one starts: a typed day is read as that day's 00:00 UTC (`boundary`, 2026-12-06 17:41 EST), unlike a calendar row's inclusive end.
+        const range = parseAdminDateRange(dateStr, { boundary: true });
         if (range) {
             Object.assign(result, range);
         } else if (dateStr.trim().toLowerCase() === 'tbd') {
             result.end = null; result.endTBD = true; result.start = null;
         } else {
             // A lone END may be the game's countdown; a lone START may not (parseAdminEndDate's header).
-            const parsed = loneDate === 'start' ? parseAdminDate(dateStr) : parseAdminEndDate(dateStr);
+            const parsed = loneDate === 'start' ? parseAdminDate(dateStr) : parseAdminEndDate(dateStr, undefined, { boundary: true });
             if (parsed && loneDate === 'start') { result.start = parsed; result.end = null; result.endTBD = true; }
             else if (parsed) { result.end = parsed; result.endTBD = false; result.start = null; }
             else skipped.push(label);
@@ -57,11 +58,13 @@ function applyFields(current, payload, prefix, line, label, skipped, opts = {}) 
     if (payload[tKey] !== undefined) out.title = String(payload[tKey]).trim() || current.title;
     // TBD is resolved BEFORE the date, because they contradict each other and the toggle is the more explicit statement: a form that submits both is saying "no date yet", not "this date, and also no date".
     if (payload[bKey] !== undefined) { out.endTBD = Boolean(payload[bKey]); if (out.endTBD) out.end = null; }
-    if (payload[eKey] !== undefined && !out.endTBD) {
+    // A stored TBD flag no longer swallows an end sent without the flag (2026-12-06 17:41 EST, found writing Season 11's draft: the BP end was dropped because the draft still had bpEndTBD true). Only a TBD sent IN this payload wins over an end.
+    const tbdSent = payload[bKey] !== undefined && Boolean(payload[bKey]);
+    if (payload[eKey] !== undefined && !tbdSent) {
         const raw = payload[eKey];
         if (!raw) { out.end = null; }
         else {
-            const parsed = parseAdminEndDate(String(raw));
+            const parsed = parseAdminEndDate(String(raw), undefined, { boundary: true });
             // An unparseable date is REPORTED, never silently kept as the old one -- that is the failure mode this whole comment is about.
             if (parsed) { out.end = parsed; out.endTBD = false; } else skipped.push(label);
         }

@@ -766,7 +766,8 @@ function withEmoji(emoji, title) {
 
 // A season line's date part: "start - end" when a start is stored (2026-10-21 10:17 EDT, /season end's progress bar), else the end alone, and "TBD" for a TBD end. core/ops/season.js reads either back.
 function seasonDates(start, end, endTBD) {
-    const endText = endTBD ? 'TBD' : require('../utils/adminParser').formatAdminEndDate(end); // the listed (inclusive) end day
+    // A season's end is shown as the day it ends at 00:00 UTC, the day the next season starts (2026-12-06 17:41 EST, core/ops/season.js reads a typed day back the same way). Calendar boxes keep the inclusive day.
+    const endText = endTBD ? 'TBD' : (end ? formatAdminDate(end) : '');
     return start && endText ? `${formatAdminDate(start)} - ${endText}` : endText;
 }
 
