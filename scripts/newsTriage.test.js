@@ -530,6 +530,14 @@ check('the handler owns news| and nothing else', async () => {
         assert.ok(calm.includes('Nothing needs you right now') && calm.includes('no next season staged yet'));
         assert.deepStrictEqual(S.needsYou({ liveItems: [{ name: 'A' }], fixes: [{ name: 'B' }] }), ['The bot may have wrong dates: B', '1 item to add to the live bot (pick below)']);
     });
+    check('the owner ping is a small card, not a sentence', () => {
+        const live = Array.from({ length: 7 }, (_, i) => ({ name: `Draw ${i}`, kind: 'draw', drawType: 'returning', action: 'draw', where: 'live' }));
+        const c = pipe.buildPing({ sourceName: 'leaks' }, live, 'https://discord.com/channels/1/2/3');
+        const flat = JSON.stringify(c);
+        assert.ok(flat.includes('For the live bot · 7') && flat.includes('+2 more') && flat.includes('Open the card'));
+        assert.ok(!/Open them from the pinned status/.test(flat), 'no sentence');
+        assert.ok(countComponents(c) <= 10);
+    });
     check('a card names each drafted item once and keeps buttons only for what still waits on a box', () => {
         const items = [{ name: 'Golden Turn Draw', kind: 'draw', action: 'draw', where: 'draft', drawType: 'returning', warnings: ['Expected, not confirmed.'] }, { name: 'Grim Duo Draw', kind: 'draw', action: 'draw', where: 'live', drawType: 'new', start: new Date('2026-12-10'), warnings: ['Expected, not confirmed.'] }];
         const c = JSON.stringify(card.buildCard({ _id: 'x', sourceName: 'leaks', jumpUrl: 'https://discord.com/channels/1/2/3', postedAt: new Date(), items, draftChangeId: '#2', draftLines: ['Added: **Golden Turn Draw** (Dec 27 – Jan 10)'], index: [] }));

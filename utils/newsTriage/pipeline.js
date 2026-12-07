@@ -291,7 +291,7 @@ async function postCardOrUndo(rest, cfg, doc, appId) {
             sent = await sendCard(rest, cfg.channel, doc.toObject(), appId);
         }
         await NewsCard.updateOne({ _id: doc._id }, { $set: { cardMessageId: sent.id, cardChannelId: sent.channel_id || target } });
-        await pingIfNeeded(rest, cfg, doc);
+        await pingIfNeeded(rest, cfg, doc, sent, appId);
         refreshStatus(rest, { appId });
         return sent;
     } catch (err) {
@@ -609,12 +609,23 @@ async function doRefreshStatus(rest, { env = process.env, appId, now = new Date(
     await BotControls.updateOne({ _id: 'global' }, { $set: { newsStatus: next } }, { upsert: true });
     return next;
 }
-// One ping when a card holds something for the LIVE bot (a row to add, dates to fix): those are the time-sensitive items, and the owner channel (utils/ownerInbox.js) is where his pings go. Draft changes never ping: they wait for Promote.
-async function pingIfNeeded(rest, cfg, doc) {
+// One ping when a card holds something for the LIVE bot (a row to add, dates to fix): those are the time-sensitive items, and the owner channel (utils/ownerInbox.js) is where his pings go. Draft changes never ping: they wait for Promote. A small card, never a sentence (2026-12-06 22:42 EST, Harkirat on the first pings: "so prose heavy and ugly"): a heading with the count, one item per line with its kind, where it came from, and one button to the card itself.
+function buildPing(doc, live, cardUrl) {
+    const { kindLabel } = require('./card');
+    const emojis = require('../emojiMap');
+    const kindEmoji = it => (it.kind === 'draw' ? (it.drawType === 'returning' ? emojis.returningDraws : emojis.newDraws) : { event: emojis.events, mode: emojis.modes, patch: emojis.patchNotes }[it.kind] || emojis.mngInfo);
+    const lines = [`### ${emojis.news} For the live bot · ${live.length}`, ...live.slice(0, 5).map(it => `${kindEmoji(it)} **${it.name}** · ${it.action === 'fix' ? 'dates to fix' : kindLabel(it)}`), `-# ${live.length > 5 ? `+${live.length - 5} more · ` : ''}from #${doc.sourceName || 'news'}`];
+    const parts = [{ type: 10, content: lines.join('\n') }];
+    if (cardUrl) parts.push({ type: 1, components: [{ type: 2, style: 5, label: 'Open the card', url: cardUrl }] });
+    return [{ type: 17, accent_color: 0x3A5068, components: parts }];
+}
+async function pingIfNeeded(rest, cfg, doc, sent, appId) {
     const live = (doc.items || []).filter(it => it.where !== 'draft' && buttonLabel(it));
     if (!live.length) return;
-    const names = live.slice(0, 3).map(it => it.name).join(', ') + (live.length > 3 ? ` +${live.length - 3}` : '');
-    try { await require('../ownerInbox').postOwnerNotice({ rest }, { content: `News from #${doc.sourceName || 'news'}: ${live.length} item${live.length === 1 ? '' : 's'} for the live bot (${names}). Open them from the pinned status in <#${cfg.channel}>.` }); }
+    let guildId = '';
+    try { guildId = (await require('../../models/BotControls').findById('global', { newsStatus: 1 }).lean())?.newsStatus?.guildId || ''; } catch { /* no link */ }
+    const cardUrl = guildId && sent?.id ? `https://discord.com/channels/${guildId}/${sent.channel_id || cfg.channel}/${sent.id}` : '';
+    try { await require('../ownerInbox').postOwnerNotice({ rest }, { flags: 32768, components: asApp(appId, () => buildPing(doc, live, cardUrl)) }); }
     catch (err) { console.error('News triage: the owner ping failed:', err?.message || err); }
 }
 
@@ -625,4 +636,4 @@ function msUntilNextDigest(now = new Date()) {
     return next - now;
 }
 
-module.exports = { refreshStatus, gatherStatus, cardTarget, officialCalendar, loadReadCount, recheckEdited, config, enabled, toPost, processPost, enqueue, noteSourceChange, postSkippedList, msUntilNextDigest, redrawCard, loadContext, state, carryOver, draftLines, autoDraft, draftReadiness, gatherBriefing, promoteCheck, skipKinds, promoteDue, fixStillWrong, rereadEdited };
+module.exports = { buildPing, refreshStatus, gatherStatus, cardTarget, officialCalendar, loadReadCount, recheckEdited, config, enabled, toPost, processPost, enqueue, noteSourceChange, postSkippedList, msUntilNextDigest, redrawCard, loadContext, state, carryOver, draftLines, autoDraft, draftReadiness, gatherBriefing, promoteCheck, skipKinds, promoteDue, fixStillWrong, rereadEdited };
