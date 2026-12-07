@@ -45,6 +45,7 @@ Harkirat's ask, 2026-12-06 12:15 EST: "automize the bot's selection of info for 
 - **A picture is used only when it is that draw's own:** the post's official picture for one named draw, or a draw-index entry whose name IS the item (`resolve.catalogueExact`). The loose lookup had put three other draws' pictures on Season 11 draws.
 - **Skips:** `stores` is the web store only; Battle Pass Vaults are a default skip; DMZ Supply Drop, Polar Recon and Verdansk Rush are skipped by name; a row he removed is never drafted again (`draft.newsWritten`).
 - The draw end-date prompt no longer asks Double CP; calendar ops send `isSale` only when the caller does; the cost log counts tool-use prompt tokens.
+- **Dependencies:** mongoose 9.12.1 → 9.13.2 and ws 8.21.3 → 8.23.1 (lockfile only), for two high advisories published after v3.25.0: GHSA-25v4-hrwm-qj9f (`sanitizeFilter` bypass) and GHSA-37g9-w4hg-h9qr (pong memory exhaustion).
 
 ### Tests
 `scripts/seasonAutoFields.test.js` and `scripts/newsOfficial.test.js` are new; `scripts/newsTriage.test.js` gained rule checks. The Season 11 replay matched 39 of his 40 items with 0 duplicates and 0 wrong pictures; the Season 9 backtest is unchanged at 38 of 53.
