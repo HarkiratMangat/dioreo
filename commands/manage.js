@@ -575,8 +575,7 @@ function buildCalendarAddModal(prefill = {}) {
         new ActionRowBuilder().addComponents(withValue(new TextInputBuilder().setCustomId('end_date').setLabel('End Date (blank = All Season)').setStyle(TextInputStyle.Short).setPlaceholder('e.g. August 5'), prefill.endDate).setRequired(false)),
         // Added for the 3-section calendar redesign (2026-07-31 12:10 EDT) -- blank auto-detects from the title's own wording (adminParser.js's guessCalendarCategory), same as an un-prefixed bulk-import line.
         new ActionRowBuilder().addComponents(withValue(new TextInputBuilder().setCustomId('category').setLabel('Section (draw / event / playlist)').setStyle(TextInputStyle.Short).setPlaceholder('blank = auto-detect from title'), prefill.category).setRequired(false)),
-        // Double CP event flag (added 2026-08-15 for /draw calculator) -- a plain Y/N text field rather than a real checkbox (Discord modals have none). Blank/anything not starting with Y is treated as No, matching the lenient parsing handlers/manage/calendar.js already uses.
-        // Not asked from a draw's end-date prompt (2026-12-06 19:58 EST, his ask: Double CP comes from the calendar, not this prompt): a draw row is never a Double CP event.
+        // Double CP event flag (added 2026-08-15 for /draw calculator) -- a plain Y/N text field rather than a real checkbox (Discord modals have none). Blank/anything not starting with Y is treated as No, matching the lenient parsing handlers/manage/calendar.js already uses. Not asked from a draw's end-date prompt (2026-12-06 19:58 EST, his ask: Double CP comes from the calendar, not this prompt): a draw row is never a Double CP event.
         ...(prefill.noDoubleCp ? [] : [new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('double_cp').setLabel('Double CP Event? (Y/N)').setStyle(TextInputStyle.Short).setPlaceholder('blank = No').setRequired(false))])
     );
     return modal;

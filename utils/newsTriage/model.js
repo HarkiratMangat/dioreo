@@ -6,8 +6,7 @@ const CHANGES = new Set(['new', 'returning', 'cancelled', 'changed', 'info']);
 const SEASONS = new Set(['current', 'next', 'later', 'unknown']);
 const REGIONS = new Set(['global', 'other', 'all', 'test']);
 const TIERS = new Set(['mythic', 'legendary', 'epic']);
-// A season calendar is one post with twenty-odd rows (the Season 9 calendar had 22), so a read keeps up to 40; the card shows its first eight (2026-11-04 22:55 EST). It was 8 here too, which cut a calendar post to its first eight rows before anything else saw it.
-// The house-style name rule, shared with the official calendar reader (official.js, 2026-12-06 19:40 EST) so a row read from the blog gets the same name as the same item read from a post, and the merge sees one item.
+// A season calendar is one post with twenty-odd rows (the Season 9 calendar had 22), so a read keeps up to 40; the card shows its first eight (2026-11-04 22:55 EST). It was 8 here too, which cut a calendar post to its first eight rows before anything else saw it. The house-style name rule, shared with the official calendar reader (official.js, 2026-12-06 19:40 EST) so a row read from the blog gets the same name as the same item read from a post, and the merge sees one item.
 const NAME_RULE = '- name: the name in the house style of the bot\'s own lists. Keep the game\'s name and its own punctuation (a colon inside a name stays, as in "Honkai: Gleaming Front"). Drop a " - " between parts, drop a closing parenthesis that only names the reward ("Means to an End Mythic Drop (Mythic Alias)" is "Means to an End Mythic Drop"), keep one that tells two things apart ("(Weapons)", "(Operators)"), fix plain typos, and end with what it is: "Draw", "Mythic Drop", "Series Armory", "MP Playlist" or "MP Mode", "BR Playlist" or "BR Mode", "Themed Event". A season is "Season 10 — Title" with an em dash, never a colon. No words like "is coming tomorrow" or "trailer".';
 const MAX_ITEMS = 40;
 const IMAGE_TIMEOUT_MS = 15 * 1000;

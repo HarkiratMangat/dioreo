@@ -41,8 +41,7 @@ const DRAW_LISTS = ['newDraws', 'returningDraws'];
 const day = d => (d ? new Date(d).toISOString().slice(0, 10) : '');
 // What news triage wrote, so a later run can tell a row he edited from one it may still update.
 const sig = row => [row.title || '', day(row.date), day(row.endDate)].join('|');
-// The strict name match is resolve.js's strictName, so the merge and resolve's own skips and fixes agree on what counts as the same item (invariants pass, 2026-11-05 17:06 EST).
-// A "Series Vault" is a Series Armory under CODM's new label (2026-12-06 14:30 EST, his desk note: "the vault and armory is the same thing"), so the two names are one item.
+// The strict name match is resolve.js's strictName, so the merge and resolve's own skips and fixes agree on what counts as the same item (invariants pass, 2026-11-05 17:06 EST). A "Series Vault" is a Series Armory under CODM's new label (2026-12-06 14:30 EST, his desk note: "the vault and armory is the same thing"), so the two names are one item.
 const canon = s => String(s || '').replace(/\bseries vault\b/i, 'Series Armory');
 const same = (a, b) => strictName(a, b) || strictName(canon(a), canon(b));
 // Rows news triage wrote and he removed since are not drafted again (spec § What it never does, 2026-12-06 19:35 EST): `draft.newsWritten` lists every row it added; one listed and no longer in the draft was removed by him (a /manage delete or box edit).
@@ -149,8 +148,7 @@ function planDraftChanges(draftIn, items, post, { newId, skipKinds = DEFAULT_SKI
         // `startText`, not `start`: resolve.js fills a dateless draft item with the next season's start, which is a placeholder, not a date the post gave ("Dark Draw" and "Red Moon" were drafted on that placeholder in the backtest).
         if (!item.startText && rank === RANK.expected) { notes.push({ name: item.name, why: 'leaked with no date: held until a post dates or confirms it' }); return; }
 
-        // One item, one /calendar page (2026-12-06 14:06 EST, his "thats something to flag then"): Season 11 had Fallout Series Vault, Capylulu Table Tactics and Ghost Loose Ends Bundle each as a draw row AND an event row. The page it is already on wins; this one is a note.
-        // Across pages the names must be the SAME (case, punctuation and Vault = Armory aside), never strictName's "same item": that one drops the kind word, so "Capylulu Event" matched "Capylulu Draw" and "Holiday Lucky Draw" matched "Holiday Series Armory" (the Season 11 replay, 2026-12-06 20:03 EST). And a better source moves a row news triage wrote from a weaker one: an official calendar that lists Ghost Loose Ends Bundle as a sale takes it off the draw page a leak put it on.
+        // One item, one /calendar page (2026-12-06 14:06 EST, his "thats something to flag then"): Season 11 had Fallout Series Vault, Capylulu Table Tactics and Ghost Loose Ends Bundle each as a draw row AND an event row. The page it is already on wins; this one is a note. Across pages the names must be the SAME (case, punctuation and Vault = Armory aside), never strictName's "same item": that one drops the kind word, so "Capylulu Event" matched "Capylulu Draw" and "Holiday Lucky Draw" matched "Holiday Series Armory" (the Season 11 replay, 2026-12-06 20:03 EST). And a better source moves a row news triage wrote from a weaker one: an official calendar that lists Ghost Loose Ends Bundle as a sale takes it off the draw page a leak put it on.
         const exactKey = exactName;
         const elsewhere = (draft.calendar || []).find(r => exactKey(r.title) === exactKey(item.name) && (r.category || 'event') !== CATEGORY[item.kind]);
         if (elsewhere) {
