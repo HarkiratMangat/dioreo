@@ -12,6 +12,9 @@ The short version. For the full technical write-up, see [CHANGELOG.md](CHANGELOG
 
 ---
 
+## v3.27.0 — December 7, 2026
+- **Changed (internal):** the bot owner's news channel now shows one live status message, with short cards in a thread under it, instead of a card for every post and a daily briefing.
+
 ## v3.26.0 — December 6, 2026
 - **Added (internal):** the bot now drafts the next season on its own each day before it starts, from news posts and the official season blog, for Harkirat to review before it goes live. Sale events get their own emoji on `/calendar` and `/today`.
 

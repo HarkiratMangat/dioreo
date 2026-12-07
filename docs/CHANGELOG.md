@@ -29,7 +29,24 @@ Only merged PRs get a permanent version number — see **Unreleased** at the bot
 ---
 
 
-## v3.26.0 — 2026-12-06 21:24 EST (#279) — The next season drafts itself: news triage reads the official season blog and fills the Next Season Draft every day
+## v3.27.0 — 2026-12-07 10:02 EST (#280) — News triage is one live status message instead of a card stream and a daily briefing
+
+Harkirat, 2026-12-06 22:17 EST: "i've never looked at it due it being so overwhelming and confusing". On prod, 62 cards in 30 days had never been dismissed or undone, and one 10-draw post made a card of 48 lines and 13 buttons. Of three mock-ups he picked C.
+
+### Added
+- **The status message** (`utils/newsTriage/status.js`, `pipeline.refreshStatus`): one message in NEWS_CHANNEL, pinned and edited in place, with the next season and its start, `N of 13 ready`, a short **Needs you** list, an **Open a box for the live bot…** dropdown (`news|stgo`), the latest draft changes with an **Undo a change…** dropdown (`news|stundo`), Kinds never drafted and Make a card from a skipped post. Its ids are `BotControls.newsStatus`.
+- **A "News cards" thread** under it, where every card now goes (`cardTarget`), falling back to the channel.
+- **The owner ping** for live-bot items, through `utils/ownerInbox.js`: a small card with a count, one line per item and an Open the card button.
+
+### Changed
+- **Cards are short**: drafted lines grouped by verb with each name once, drafted items not repeated, "expected" as a tag, draw-index gaps in one line.
+- **The daily briefing post is retired**: the 00:05 UTC run refreshes the status message instead, and skipped posts stay listed until their TTL.
+- **His skip rules hold for this season too**: a live crate or strongbox gets no Add button, status line or ping.
+
+### Not in this release
+Pin Messages was granted to Dioreo Admin in #news-distill on 2026-12-06 22:45 EST, outside this PR, on his word.
+
+## v3.26.0 — 2026-12-06 21:24 EST (#279 · `7d337c0d`) — The next season drafts itself: news triage reads the official season blog and fills the Next Season Draft every day
 
 Harkirat's ask, 2026-12-06 12:15 EST: "automize the bot's selection of info for things that go live … runs automatically at a certain point each day". It is an upgrade of news triage, not a second system. Everything it writes is staged in the Next Season Draft, with Undo on its card, and nothing reaches players before Promote to Live.
 
