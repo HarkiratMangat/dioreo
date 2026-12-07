@@ -26,6 +26,8 @@ function draftReadiness(d) {
         // Draws staged with the "No image yet" placeholder, waiting for a picture (2026-12-06 14:29 EST).
         pendingPicture: draws.filter(x => require('../placeholders').isPlaceholder(x.thumbnailUrl)).map(x => x.title),
         noPriceType: draws.filter(x => !x.priceType).map(x => x.title),
+        // Draws that may be one draw (2026-12-06 20:50 EST, his "flag things like this for my eyes"): a bare "<X> Draw" beside a longer "<X> … Draw" (Capylulu Draw beside Capylulu Headgear Draw, his "just a dupe of headgear draw"). Only flagged, never merged: the same shape is Holiday Draw beside Holiday Cheer Draw, two different draws.
+        lookAlikes: (() => { const base = t => String(t || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); const out = []; for (const a of draws) for (const b of draws) { const x = base(a.title), y = base(b.title); if (a !== b && /\sdraw$/.test(x) && /\sdraw$/.test(y) && y.length > x.length && y.startsWith(x.replace(/ draw$/, ' '))) out.push(`${a.title} / ${b.title}`); } return [...new Set(out)]; })(),
         // The season checklist's own fields (season-auto-draft, 2026-12-06 20:00 EST; local/project/features/season-auto-draft/season-checklist.md): a battle pass end the run pre-filled from the Ranked end and he has not changed, the season emoji, the three /calendar banners.
         bpEndPrefill: Boolean(draft.bpEnd && draft.newsSeasonSet?.bpEnd?.prefill && new Date(draft.newsSeasonSet.bpEnd.value).getTime() === new Date(draft.bpEnd).getTime()),
         noEmoji: !draft.currentSeasonEmoji,

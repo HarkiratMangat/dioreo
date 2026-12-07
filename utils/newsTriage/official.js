@@ -58,7 +58,7 @@ async function readOfficial(urls, { onUsage } = {}) {
         '- an event\'s chapters, weeks or parts that have their own start dates are their own rows, under the chapter\'s own title as the page writes it ("Wasteland 141: Chapter 1 – Into the Wasteland"), as well as the event itself.',
         '- keep what an item IS in its name: a Battle Pass Vault stays "<name> Battle Pass Vault", a strongbox or crate keeps that word. A returning Battle Pass is never named as a season ("Season 10 — The Hunt").',
         '- a lucky draw, series armory, mythic drop or crate reward draw is "draw"; a playlist or game mode is "mode"; a sale, deal, discount, bundle, store offer or Table Tactics offer is "sale"; anything else is "event". "returning" is true for a returning offer or a rerun.',
-        '- items the pages name with no date go in "undated".',
+        '- items the pages name with no date go in "undated", including ones only described in the blog\'s text and not in its calendar: a Secret Cache, a card event, a rerun, a returning offer (the Season 11 blog\'s "LW3-Tundra — Mothership" Secret Cache was missed when only the calendar was listed).',
         NAME_RULE,
         '- Never invent an item or a date that is not on the pages.',
     ].join('\n');

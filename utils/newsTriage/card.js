@@ -142,6 +142,7 @@ function buildBriefing(b, { dayLabel } = {}) {
             [r.ranked, 'Ranked season'], [r.dmz, 'DMZ season'], [!r.noEmoji, 'Season emoji (yours to upload)'], [!r.noBanners, 'The 3 /calendar banners (yours; the live ones stay until then)'],
             [!(r.pendingPicture || []).length, `Draws waiting for a picture: ${listNames(r.pendingPicture || [])}`], [!(r.noPriceType || []).length, `Draws with no price type: ${listNames(r.noPriceType || [])}`],
             [!(r.crossPage || []).length, `On two /calendar pages: ${listNames(r.crossPage || [])}`],
+            [!(r.lookAlikes || []).length, `Might be one draw (check, then remove the extra): ${listNames(r.lookAlikes || [], 3)}`],
             [!r.official || r.official.readDay, r.official && !r.official.found ? 'Official calendar not found yet' : 'Official calendar not read yet'],
         ];
         const failing = checks.filter(([pass]) => !pass);
