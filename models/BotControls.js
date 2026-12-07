@@ -36,6 +36,8 @@ const botControlsSchema = new mongoose.Schema({
     // The season's official links the watcher saw (season-auto-draft, 2026-12-06 19:40 EST, utils/newsTriage/official.js): { "<season>": { blog, reddit } }. And the UTC day the official calendar was last read, so a restart never reads it twice in a day.
     newsOfficialLinks: { type: mongoose.Schema.Types.Mixed, default: undefined },
     newsOfficialReadDay: { type: String, default: '' },
+    // The season start the launch-day notice was sent for (utils/drawEndReminder.js seasonEndToConfirm, 2026-12-06 20:00 EST), so it goes once per season.
+    launchNoticeFor: { type: String, default: '' },
 }, { timestamps: true });
 
 module.exports = mongoose.model('BotControls', botControlsSchema);

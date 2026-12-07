@@ -462,6 +462,15 @@ async function gatherBriefing(rest, cfg, now = new Date()) {
     const out = { stats: { ...state.stats }, since: state.statsSince, readiness: null, fixes: [], channels: [], unindexed: [] };
     let liveDoc = null;
     try { liveDoc = await require('../../models/SeasonalData').findOne({ docType: 'global' }).lean(); out.readiness = draftReadiness(liveDoc); } catch { /* no database */ }
+    // Whether the official calendar was found and read for the draft's season (official.js), for the season checklist (season-auto-draft, 2026-12-06 20:00 EST).
+    try {
+        if (out.readiness) {
+            const season = require('./official').seasonIn(liveDoc?.draft?.currentSeasonTitle);
+            const bc = await require('../../models/BotControls').findById('global', { newsOfficialLinks: 1, newsOfficialReadDay: 1 }).lean();
+            const links = (bc?.newsOfficialLinks || {})[season] || {};
+            out.readiness.official = { season, found: Boolean(links.blog || links.reddit), readDay: bc?.newsOfficialReadDay || '' };
+        }
+    } catch { /* no database */ }
     try {
         const NewsCard = require('../../models/NewsCard');
         // A dismissed card is left out (2026-11-07): Dismiss is his "not this one", unlike opening the box and cancelling. A wrong fix (the Sapphire Winter Draw card, read a day early) otherwise stayed in every briefing for a week after he dismissed it.

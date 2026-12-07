@@ -26,6 +26,10 @@ function draftReadiness(d) {
         // Draws staged with the "No image yet" placeholder, waiting for a picture (2026-12-06 14:29 EST).
         pendingPicture: draws.filter(x => require('../placeholders').isPlaceholder(x.thumbnailUrl)).map(x => x.title),
         noPriceType: draws.filter(x => !x.priceType).map(x => x.title),
+        // The season checklist's own fields (season-auto-draft, 2026-12-06 20:00 EST; local/project/features/season-auto-draft/season-checklist.md): a battle pass end the run pre-filled from the Ranked end and he has not changed, the season emoji, the three /calendar banners.
+        bpEndPrefill: Boolean(draft.bpEnd && draft.newsSeasonSet?.bpEnd?.prefill && new Date(draft.newsSeasonSet.bpEnd.value).getTime() === new Date(draft.bpEnd).getTime()),
+        noEmoji: !draft.currentSeasonEmoji,
+        noBanners: !draft.drawsBannerUrl && !draft.eventsBannerUrl && !draft.playlistsBannerUrl,
         seamGap: draft.bpStart && d?.bpEnd && !d?.bpEndTBD && Math.abs(new Date(draft.bpStart) - new Date(d.bpEnd)) > DAY_MS / 2 ? `this season ends ${day(d.bpEnd)}, next starts ${day(draft.bpStart)}` : '',
         // Consumer audit (2026-11-05 17:18 EST): Promote to Live drops newsSource, so a row still on its placeholder date (a dateless item sits on the season start) reads on /calendar as starting on day one, with nothing left to say no post ever dated it.
         undated: [...calendar, ...draws].filter(r => r.newsSource && r.newsSource.dated === false).map(r => r.title),

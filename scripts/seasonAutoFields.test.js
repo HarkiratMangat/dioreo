@@ -47,4 +47,26 @@ t('Undo puts every field back, and keeps one he changed since', () => {
     assert.strictEqual(d.rankTitle, 'Ranked Series'); assert.strictEqual(d.bpEnd, null); assert.strictEqual(d.bpTitle, 'Battle Pass');
     assert.strictEqual(d.dmzTitle, 'DMZ Season 3'); assert.ok(stats.kept >= 1);
 });
+t('launch day: a TBD or Ranked-end battle pass end asks him to confirm, once', () => {
+    const { seasonEndToConfirm } = require('../utils/drawEndReminder');
+    const live = { currentSeasonTitle: 'Season 11 — Winter Wasteland', bpStart: D('2026-12-10'), bpEnd: D('2027-01-13'), rankEnd: D('2027-01-13') };
+    const day1 = D('2026-12-10T00:05:00Z').getTime();
+    assert.ok(seasonEndToConfirm(live, day1), 'a pre-filled end asks');
+    assert.ok(seasonEndToConfirm({ ...live, bpEnd: null, bpEndTBD: true }, day1), 'a TBD end asks');
+    assert.strictEqual(seasonEndToConfirm({ ...live, bpEnd: D('2027-01-20') }, day1), null, 'an end he typed does not');
+    assert.strictEqual(seasonEndToConfirm(live, day1, D('2026-12-10').toISOString()), null, 'once per season');
+    assert.strictEqual(seasonEndToConfirm(live, D('2026-12-13').getTime()), null, 'only on launch day');
+});
+t('the briefing shows the season checklist with only what fails', () => {
+    const { buildBriefing } = require('../utils/newsTriage/card');
+    const { draftReadiness } = require('../utils/newsTriage/readiness');
+    const d = s11(); applyDraftChanges(d, planSeasonFields(d, live).changes);
+    d.newDraws = [{ title: 'Throttle Up Draw', thumbnailUrl: require('../utils/placeholders').PLACEHOLDER.square, priceType: '' }];
+    const r = draftReadiness({ draft: { ...d, active: true } });
+    const text = JSON.stringify(buildBriefing({ stats: {}, readiness: r }));
+    assert.match(text, /Season checklist\*\*: \d+ of 11 pass/);
+    assert.match(text, /pre-filled from the Ranked end: confirm it in-game/);
+    assert.match(text, /waiting for a picture: Throttle Up Draw/);
+    assert.ok(text.length < 4000);
+});
 console.log(`seasonAutoFields: ${n} passed`);
