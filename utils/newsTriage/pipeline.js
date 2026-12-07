@@ -194,7 +194,8 @@ async function carryOver(rest, { env = process.env, appId, now = new Date() } = 
         if (!res.ok) { console.error('News triage: carry-over failed:', res.error); return null; }
         const applied = res.results?.[0]?.applied || {};
         if (!(applied.changes || []).length) return { carried: 0 };
-        const key = `carry-${now.toISOString().slice(0, 10)}`;
+        // The change id in the key, as the official card's: a second carry on one day (it now also writes season fields) would collide with the first card and lose its Undo (the dev end-to-end, 2026-12-06 21:00 EST).
+        const key = `carry-${now.toISOString().slice(0, 10)}-${res.changeIds[0]}`;
         const doc = await storeCard({ sourceChannelId: 'carry-over', sourceMessageId: key, sourceName: 'Next Season Draft', jumpUrl: '', postedAt: now, cardChannelId: cfg.channel, items: [], draftChangeId: res.changeIds[0], draftLines: draftLines(applied.changes), draftNotes: [], expireAt: new Date(now.getTime() + CARD_DAYS * DAY_MS) });
         await postCardOrUndo(rest, cfg, doc, appId);
         return { carried: applied.changes.length };
