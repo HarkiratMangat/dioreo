@@ -29,7 +29,30 @@ Only merged PRs get a permanent version number — see **Unreleased** at the bot
 ---
 
 
-## v3.25.0 — 2026-11-23 20:21 EST (#278) — The Epic Characters Series Armory: a fourth armory type, priced at 10 / 20 / 30 CP a pull
+## v3.26.0 — 2026-12-06 21:24 EST (#279) — The next season drafts itself: news triage reads the official season blog and fills the Next Season Draft every day
+
+Harkirat's ask, 2026-12-06 12:15 EST: "automize the bot's selection of info for things that go live … runs automatically at a certain point each day". It is an upgrade of news triage, not a second system. Everything it writes is staged in the Next Season Draft, with Undo on its card, and nothing reaches players before Promote to Live.
+
+### Added
+- **The official calendar read** (`utils/newsTriage/official.js`, `pipeline.officialCalendar`): once a day in the ten days before the next season, Gemini's URL context reads the callofduty.com season blog. Its address comes from a followed post's link or is built from the draft's title and start. A Reddit post is read when a followed post links it, because Reddit's API takes no new apps. Rows are written as the official source only after the blog itself was read, about $0.023 a read.
+- **Season fields** (`draftMerge.planSeasonFields`): a Ranked or DMZ season still running carries over, the battle pass title comes from the season title, and a second battle pass in one Ranked season gets its end pre-filled from the Ranked end. Only empty fields, so a post or his edit wins.
+- **Draw placeholders and price types:** a draw with no picture is staged with the "No image yet" placeholder; the price type comes from the draw index, and a vehicle draw prices as `legendaryGunReactive`.
+- **Sales:** `isSale` on calendar rows, drawn with the percent-seal sale emoji on `/calendar` and `/today` once an app holds it (`utils/emojiReady.js`). `sale` in /manage's calendar Section field marks one.
+- **The briefing's Season checklist** (only failing checks shown), look-alike draws and calendar rows flagged for his eyes, and a launch-day owner notice when the battle pass end is TBD or equals the Ranked end (`drawEndReminder.seasonEndToConfirm`).
+
+### Changed
+- **One item, one row, by exact name:** two names are one item only when draw kinds agree; a Series Vault is a Series Armory and `&` / `and` are one word; a better source or the official calendar moves a news-written row to the right page or between New and Returning.
+- **A picture is used only when it is that draw's own:** the post's official picture for one named draw, or a draw-index entry whose name IS the item (`resolve.catalogueExact`). The loose lookup had put three other draws' pictures on Season 11 draws.
+- **Skips:** `stores` is the web store only; Battle Pass Vaults are a default skip; DMZ Supply Drop, Polar Recon and Verdansk Rush are skipped by name; a row he removed is never drafted again (`draft.newsWritten`).
+- The draw end-date prompt no longer asks Double CP; calendar ops send `isSale` only when the caller does; the cost log counts tool-use prompt tokens.
+
+### Tests
+`scripts/seasonAutoFields.test.js` and `scripts/newsOfficial.test.js` are new; `scripts/newsTriage.test.js` gained rule checks. The Season 11 replay matched 39 of his 40 items with 0 duplicates and 0 wrong pictures; the Season 9 backtest is unchanged at 38 of 53.
+
+### Not in this release
+The sale emoji's original goes into Cloudinary `emoji-originals/` with the deploy; until an app holds it, rows show no emoji.
+
+## v3.25.0 — 2026-11-23 20:21 EST (#278 · `7c22a5e9`) — The Epic Characters Series Armory: a fourth armory type, priced at 10 / 20 / 30 CP a pull
 
 Dark Ritual (live since 2026-11-23 19:00 EST) is the first Series Armory of epic characters: 85 pulls guarantee one, a pull is 10 / 20 / 30 CP and 10 pulls cost ten times that, with no discount. Harkirat's ask, 2026-11-23 19:28 EST: "it also needs to be added as a new draw/price type".
 
