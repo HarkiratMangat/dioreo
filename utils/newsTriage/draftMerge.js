@@ -177,8 +177,22 @@ function planDraftChanges(draftIn, items, post, { newId, skipKinds = DEFAULT_SKI
         for (const w of wanted) {
             // When one name has several rows (an item in two windows), the row on this item's own start day is the one to update; with no such row, the first is left alone rather than moved onto another window's dates (2026-12-06 21:03 EST).
             const same_ = found.filter(f => (w.list === 'calendar') === (f.list === 'calendar'));
-            const hit = same_.length > 1 ? (same_.find(f => f.row.date && item.start && day(f.row.date) === day(item.start)) || null) : same_[0];
+            let hit = same_.length > 1 ? (same_.find(f => f.row.date && item.start && day(f.row.date) === day(item.start)) || null) : same_[0];
             if (!hit && same_.length > 1) { notes.push({ name: w.row.title, why: 'more than one row has this name and none starts that day, so none was changed' }); continue; }
+            // New or Returning, by the better source (2026-12-06 21:06 EST, his rule: "a draw on the official Returning Offers list is a Returning draw"; the replay left a leak's New "Rock & Requiem Mythic Drop" in New after the official calendar called it a rerun). Only a row news triage wrote, never his or a carried one.
+            if (hit && w.list !== 'calendar' && hit.list !== w.list) {
+                const ns = hit.row.newsSource;
+                const ours = ns && sig(hit.row) === ns.sig && !ns.carried;
+                if (ours && (rank > (ns.rank || 0) || post.channelId === 'official-web')) {
+                    const row = { ...hit.row, _id: makeId() };
+                    row.newsSource = { ...source(Math.max(rank, ns.rank || 0)), dated: ns.dated !== false, sig: sig(row) };
+                    const moved = [{ type: 'remove', list: hit.list, id: String(hit.row._id), name: hit.row.title }, { type: 'add', list: w.list, row, name: row.title }];
+                    changes.push(...moved); applyDraftChanges(draft, moved);
+                    notes.push({ name: row.title, why: `moved to ${w.list === 'returningDraws' ? 'Returning' : 'New'} Draws, as the better source lists it` });
+                    // The moved row then takes this item's own data below, in the same read, so reading the post again changes nothing (the scenario grid, 2026-12-06 21:06 EST).
+                    hit = { list: w.list, row, i: draft[w.list].length - 1 };
+                }
+            }
             if (!hit) {
                 if (!item.windows && removedByHim(draft, w.list, w.row.title)) { notes.push({ name: w.row.title, why: 'you removed it from the draft, so it was not added again' }); continue; }
                 const row = { ...w.row, _id: makeId() };
@@ -329,6 +343,7 @@ function applyDraftChanges(draft, changes) {
             // A row news triage removes itself (a cancellation, a carried row whose live row went) may come back with a later post, so it leaves the written list.
             const k = (draft.newsWritten || []).findIndex(x => x.list === group(c.list) && x.title === row.title);
             if (k >= 0) undo.unwritten.push({ index: k, w: draft.newsWritten.splice(k, 1)[0] });
+            if (Array.isArray(draft.newsWritten) && !draft.newsWritten.length) delete draft.newsWritten; // never left as [], so Undo, which deletes an emptied list, restores it exactly (the scenario grid, seed 528)
         }
     }
     return { undo, applied };

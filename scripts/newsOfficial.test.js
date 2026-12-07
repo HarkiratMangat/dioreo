@@ -89,4 +89,10 @@ t('the blog address is built from the season title and start: that month and the
     assert.ok(O.blogCandidates('Season 1 — New Year', D('2027-01-14'))[1].includes('/2026/12/'), 'January looks back into December');
     assert.deepStrictEqual(O.blogCandidates('', D('2026-12-10')), []);
 });
+t('the official calendar moves a leak-written New draw to Returning', () => {
+    const d = { newDraws: [], returningDraws: [], calendar: [] };
+    M.applyDraftChanges(d, M.planDraftChanges(d, [{ where: 'draft', kind: 'draw', change: 'new', drawType: 'new', name: 'Rock & Requiem Mythic Drop', start: D('2026-12-10'), startText: '', certainty: 'confirmed', rewards: [] }], { id: 'l', channelId: 'leaks', official: false }).changes);
+    M.applyDraftChanges(d, M.planDraftChanges(d, O.toItems({ undated: [{ name: 'Rock & Requiem Mythic Drop', kind: 'draw', returning: true }] }, { bpStart: D('2026-12-10') }), { id: 'official-11', channelId: 'official-web', official: true }).changes);
+    assert.strictEqual(d.newDraws.length, 0); assert.strictEqual(d.returningDraws.length, 1);
+});
 console.log(`newsOfficial: ${n} passed`);

@@ -143,6 +143,7 @@ function buildBriefing(b, { dayLabel } = {}) {
             [!(r.pendingPicture || []).length, `Draws waiting for a picture: ${listNames(r.pendingPicture || [])}`], [!(r.noPriceType || []).length, `Draws with no price type: ${listNames(r.noPriceType || [])}`],
             [!(r.crossPage || []).length, `On two /calendar pages: ${listNames(r.crossPage || [])}`],
             [!(r.lookAlikes || []).length, `Might be one draw (check, then remove the extra): ${listNames(r.lookAlikes || [], 3)}`],
+            [!(r.lookAlikeRows || []).length, `Might be one calendar item under two names: ${listNames(r.lookAlikeRows || [], 3)}`],
             // Reads start ten days before the season, so earlier the official calendar is not a failing check (2026-12-06 21:03 EST).
             [!r.official || r.official.readDay || (r.startsAt && new Date(r.startsAt).getTime() - Date.now() > 10 * 24 * 60 * 60 * 1000), r.official && !r.official.found ? 'Official calendar not found yet' : 'Official calendar not read yet'],
         ];

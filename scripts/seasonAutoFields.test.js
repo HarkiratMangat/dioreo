@@ -64,12 +64,14 @@ t('the briefing shows the season checklist with only what fails', () => {
     d.newDraws = [{ title: 'Throttle Up Draw', thumbnailUrl: require('../utils/placeholders').PLACEHOLDER.square, priceType: '' }];
     const r = draftReadiness({ draft: { ...d, active: true } });
     const text = JSON.stringify(buildBriefing({ stats: {}, readiness: r }));
-    assert.match(text, /Season checklist\*\*: \d+ of 12 pass/);
+    assert.match(text, /Season checklist\*\*: \d+ of 13 pass/);
     assert.match(text, /pre-filled from the Ranked end: confirm it in-game/);
     assert.match(text, /waiting for a picture: Throttle Up Draw/);
     assert.ok(text.length < 4000);
     const r2 = draftReadiness({ draft: { active: true, bpStart: D('2026-12-10'), newDraws: [{ title: 'Capylulu Draw' }, { title: 'Capylulu Headgear Draw' }, { title: 'Holiday Cheer Draw' }], calendar: [] } });
     assert.deepStrictEqual(r2.lookAlikes, ['Capylulu Draw / Capylulu Headgear Draw'], 'a bare <X> Draw beside a longer one is flagged, nothing else');
     assert.match(JSON.stringify(buildBriefing({ stats: {}, readiness: r2 })), /Might be one draw/);
+    const r3 = draftReadiness({ draft: { active: true, bpStart: D('2026-12-10'), calendar: [{ title: 'Wasteland 141 Themed Event', category: 'event' }, { title: 'Fallout: Wasteland 141 Themed Event', category: 'event' }, { title: 'Capylulu Event', category: 'event' }] } });
+    assert.deepStrictEqual(r3.lookAlikeRows, ['Wasteland 141 Themed Event / Fallout: Wasteland 141 Themed Event']);
 });
 console.log(`seasonAutoFields: ${n} passed`);
