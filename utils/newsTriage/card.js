@@ -59,39 +59,53 @@ function dateLine(item) {
     return `-# ${dates} · ${where}${said}`;
 }
 
-// card: { _id, sourceName, jumpUrl, postedAt, items, dismissed, notes }
+// card: { _id, sourceName, jumpUrl, postedAt, items, dismissed, notes } The draft lines grouped by what happened, each name once (news-live-status, 2026-12-06 22:25 EST): "Added (4): A, B, C, D". A 10-draw post used to list ten lines here, then each draw again with its own button, then again in the draw-index list.
+function groupedDraftLines(lines) {
+    const groups = { Added: [], Updated: [], Removed: [] }; const other = [];
+    for (const l of lines || []) {
+        const m = /^(Added|Updated|Removed): \*\*(.+?)\*\*/.exec(l);
+        if (m) groups[m[1]].push(m[2] + (/carried over/.test(l) ? ' (carried over)' : '')); else other.push(`- ${l}`);
+    }
+    return [...other, ...Object.entries(groups).filter(([, v]) => v.length).map(([k, v]) => `- **${k}** (${v.length}): ${v.slice(0, 10).join(', ')}${v.length > 10 ? ` +${v.length - 10}` : ''}`)];
+}
+const shortDay = d => { const x = new Date(d); return `${MONTHS[x.getUTCMonth()]} ${x.getUTCDate()}`; };
 function buildCard(card) {
     const id = String(card._id);
-    const head = `### ${emojis.news} From #${card.sourceName || 'news'}\n-# Posted <t:${ts(card.postedAt)}:R>`;
+    const head = `### ${emojis.news} #${card.sourceName || 'news'} · <t:${ts(card.postedAt)}:R>`;
     const parts = [{ type: 10, content: head }, { type: 14, spacing: 1, divider: true }];
     // What news triage wrote into the Next Season Draft for this post, with Undo below (2026-11-04 23:59 EST).
     if ((card.draftLines || []).length || (card.draftNotes || []).length) {
-        const lines = (card.draftLines || []).slice(0, 15).map(l => `- ${l}`);
-        if ((card.draftLines || []).length > 15) lines.push(`-# +${card.draftLines.length - 15} more`);
+        const lines = groupedDraftLines(card.draftLines);
         const notes = (card.draftNotes || []).slice(0, 6).map(n => `-# ${n}`);
         const head2 = (card.draftLines || []).length ? `**${card.draftUndone ? `${emojis.cross} Undone:` : `${emojis.checkmark} In the Next Season Draft:`}**` : '';
         parts.push({ type: 10, content: [head2, ...lines, ...notes].filter(Boolean).join('\n').slice(0, 1800) });
         if ((card.items || []).length) parts.push({ type: 14, spacing: 1, divider: true });
     }
-    const items = (card.items || []).slice(0, MAX_ITEMS);
-    items.forEach((item, i) => {
-        const lines = [`${kindEmoji(item)} **${item.name}** · ${kindLabel(item)}${item.doubleCP ? ' · 2X CP' : ''}`, dateLine(item)];
-        for (const w of item.warnings || []) lines.push(`-# ${emojis.warn} ${w}`);
-        if (item.rewards?.length) lines.push(`-# Rewards: ${item.rewards.slice(0, 4).map(r => r.name).join(' · ')}${item.rewards.length > 4 ? ` +${item.rewards.length - 4}` : ''}`);
+    // Items the auto-draft already wrote are named in the lines above; listing them again, each with an Add button that would add a second row, was most of a long card. Only items that still wait on a box are shown, one line each.
+    const all = (card.items || []).map((item, i) => ({ item, i }));
+    const shownAll = card.draftChangeId ? all.filter(({ item }) => item.where !== 'draft') : all;
+    const items = shownAll.slice(0, MAX_ITEMS);
+    items.forEach(({ item, i }, k) => {
+        const dates = item.start ? `${shortDay(item.start)}${item.end ? ` – ${shortDay(item.end)}` : ''}` : '';
+        const warnings = (item.warnings || []).filter(w => !/^Expected, not confirmed/.test(w));
+        const expected = (item.warnings || []).length !== warnings.length;
+        const lines = [`${kindEmoji(item)} **${item.name}** · ${kindLabel(item)}${dates ? ` · ${dates}` : ''}${item.where === 'draft' ? ' · next season' : ''}${item.doubleCP ? ' · 2X CP' : ''}${expected ? ' · expected' : ''}`];
+        for (const w of warnings) lines.push(`-# ${emojis.warn} ${w}`);
         parts.push({ type: 10, content: lines.join('\n').slice(0, 1800) });
         const label = buttonLabel(item);
         if (label) {
             const opened = item.state === 'opened';
             parts.push({ type: 1, components: [{ type: 2, style: opened ? 2 : 1, label: opened ? `${label} (opened)` : label, custom_id: `news|go|${id}|${i}`, disabled: Boolean(card.dismissed) }] });
         }
-        if (i < items.length - 1 && items.length <= SPACERS_UP_TO) parts.push({ type: 14, spacing: 1, divider: false });
+        if (k < items.length - 1 && items.length <= SPACERS_UP_TO) parts.push({ type: 14, spacing: 1, divider: false });
     });
+    if (shownAll.length > items.length) parts.push({ type: 10, content: `-# ${shownAll.length - items.length} more items in the post are not shown.` });
     for (const note of card.notes || []) parts.push({ type: 10, content: `-# ${note}` });
-    // The draw index (indexStatus.js): which of the post's draws are indexed, and one button to add the rest from their posters (the owner's Upload Draws, his own pictures, never the post's).
-    const indexLines = require('./indexStatus').indexLines(card.index, emojis);
-    if (indexLines.length) {
-        parts.push({ type: 14, spacing: 1, divider: true }, { type: 10, content: indexLines.slice(0, 8).join('\n').slice(0, 1200) });
-        if (require('./indexStatus').needsAdding(card.index).length && !card.dismissed) parts.push({ type: 1, components: [{ type: 2, style: 2, label: 'Add to Draw Index', custom_id: `news|ixadd|${id}`, emoji: emojis.parseEmoji(emojis.plus) }] });
+    // The draw index (indexStatus.js): which of the post's draws are indexed, and one button to add the rest from their posters (the owner's Upload Draws, his own pictures, never the post's). One line, not one per draw (news-live-status): the names the index lacks, and the button.
+    const missing = require('./indexStatus').needsAdding(card.index).map(x => x.name);
+    if (missing.length) {
+        parts.push({ type: 14, spacing: 1, divider: true }, { type: 10, content: `-# ${emojis.warn} Not in the draw index: ${missing.slice(0, 6).join(', ')}${missing.length > 6 ? ` +${missing.length - 6}` : ''}` });
+        if (!card.dismissed) parts.push({ type: 1, components: [{ type: 2, style: 2, label: 'Add to Draw Index', custom_id: `news|ixadd|${id}`, emoji: emojis.parseEmoji(emojis.plus) }] });
     }
     parts.push({ type: 14, spacing: 2, divider: true });
     if (card.dismissed) parts.push({ type: 10, content: `-# ${emojis.cross} **Dismissed**` });

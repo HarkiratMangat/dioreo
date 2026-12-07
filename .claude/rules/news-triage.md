@@ -146,6 +146,16 @@ Harkirat 2026-11-16 12:05 EST: never the leak channel's posters, "just detecting
 
 `scripts/newsTriage.test.js` (in `npm test`) pins the filter, the dates in three time zones' worth of cases, live-vs-draft routing, that every box line parses back through /manage's own parsers, the card's 40-component and 100-character-id limits, and the AI answer's shaping. `node --env-file=.env.dev scripts/newsTriageReplay.js <channel> --find "words" [--dry]` runs one real post through the whole pipeline on the dev bot (one Vertex call: about $0.001 for a short post and $0.005 for a season calendar image on Flex + low thinking).
 
+## One live status message (news-live-status, 2026-12-06 22:32 EST)
+
+Harkirat, 2026-12-06 22:17 EST: "i've never looked at it due it being so overwhelming and confusing". Measured first: 62 prod cards in 30 days, none dismissed or undone; a 10-draw post made 48 lines and 13 buttons and named each draw three times. Of three mock-ups he picked C.
+- **One message, pinned and edited in place** (`utils/newsTriage/status.js` `buildStatus`, `pipeline.refreshStatus`): the next season and its start, `N of 13 ready`, a **Needs you** list (failing season checks as counts, never long name lists; live rows the news says are wrong; items for the live bot; draws the index lacks; quiet channels), an **Open a box for the live bot…** dropdown (`news|stgo`), the five latest draft changes with an **Undo a change…** dropdown (`news|stundo`), Kinds never drafted, and Make a card from a skipped post. Its ids are `BotControls.newsStatus`; a deleted message is posted again. Refreshed after every card, Undo, Dismiss, box opened, kinds change, and at the daily run, which no longer posts a briefing.
+- **Cards go into a thread under it** ("News cards", `cardTarget`); a thread that refuses a card falls back to the channel. Pinning needs Pin Messages and the thread Create Public Threads in that channel; without them the status still works. Pin Messages was granted to Dioreo Admin (as a member overwrite) in #news-distill and to Dioreo Admin (Dev) in #testing-spam on 2026-12-06 22:45 EST, Harkirat's "you can give it the perms, I approve".
+- **Shorter cards** (`card.js` `buildCard`): drafted lines grouped by verb, each name once; drafted items not repeated; "Expected, not confirmed" is a tag; the draw-index gaps are one line.
+- **A ping only for the live bot** (`pingIfNeeded`, through `utils/ownerInbox.js`): a card with a row to add or dates to fix. Draft changes never ping.
+- **His skip rules hold for this season too**: a live crate or strongbox gets no Add button, line or ping (`skippedKind` in `processPost`).
+- Tests: the status at its worst inside 40 components and 4,000 characters, the calm state, the short card, and the channel rule now naming the status message and the thread.
+
 ## The daily season-draft run (season-auto-draft, 2026-12-06 20:07 EST)
 
 His ask (2026-12-06 12:15 EST): "automize the bot's selection of info for things that go live … runs automatically at a certain point each day". Spec, rules log and the Season 11 replay: `local/project/features/season-auto-draft/` (spec.md, sources.md § Rules he applies, season-checklist.md, comparison-s11-run.md). It is an upgrade of this pipeline, not a second one.

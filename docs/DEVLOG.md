@@ -330,6 +330,7 @@ The **story** behind the bot: discoveries, bugs and their real root causes, the 
 - 2026-11-22 21:20 EST — Thinking passes stop using the sequential-thinking tool (v3.24.1)
 - 2026-11-23 20:47 EST — The Epic Characters Series Armory: a fourth armory type, and the click-test that found its draw dated at the wrong end (v3.25.0)
 - 2026-12-06 21:24 EST — The next season drafts itself: news triage reads the official season blog and fills the draft every day (v3.26.0)
+- 2026-12-07 15:15 EST — News triage was never read: one live status message replaces a card per post and a daily briefing (v3.27.0)
 - *Earlier milestones* `[backfill — expand later from transcripts]`
 
 **Part B — Lessons Ledger (thematic, no dated entries)** — reusable takeaways grouped by theme: War stories / root causes · Walk-backs & reversals · Design decisions & the "why" · Platform / library gotchas · Process lessons / tips · Concerns / open risks · Collaboration insights.
@@ -5232,6 +5233,14 @@ The Season 11 draft he had just written by hand became the answer key. A read-on
 The official pages refuse a plain fetch, and the bot must never pretend to be a browser, so Gemini's URL context reads them. The blog's address can be built from the season title and start. The Reddit post has a random id, and Reddit took no new API apps (his try returned "Max clients have been reached"), so blog only it is: 36 of 40, against 38 with Reddit.
 
 Lesson: a `;` chained commit shipped a line cut short by a mid-line comment. Chain the commit after the tests with `&&`.
+
+## 2026-12-07 15:15 EST — News triage was never read: one live status message replaces a card per post and a daily briefing (v3.27.0)
+
+Harkirat, after a month of news triage on prod: "i've never looked at it due it being so overwhelming and confusing". The numbers agreed before any redesign: 62 cards in 30 days, not one dismissed or undone. One 10-draw #leaks post made a card of 48 lines and 13 buttons that named each draw three times: once as written, once beside an Add button that would have added a second row, and once in the draw-index list. Each piece had been added for a good reason, and together they buried the one question he needed answered: does anything need me?
+
+He chose from three mock-ups (a daily digest, shorter cards, one live message). The chosen design is one pinned message, edited in place, with a Needs you list made of counts rather than names, and the per-post cards moved into a thread under it. The first owner ping went out as a sentence and he called it "so prose heavy and ugly" within minutes; it became a small card.
+
+Lesson: measure whether a surface is used before adding to it. Every earlier change added a section, and nothing ever checked that anyone opened a card.
 
 # Part B — Lessons Ledger (thematic)
 

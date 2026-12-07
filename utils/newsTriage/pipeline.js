@@ -6,7 +6,8 @@
 const { Routes } = require('discord.js');
 const { titleOf, prefilter, cleanText, namesRegion, namesTestServer } = require('./filter');
 const { resolveItems, strictName } = require('./resolve');
-const { buildCard, buildSkippedList, MAX_ITEMS, buildBriefing, buildPromoteCheck } = require('./card');
+const { buildCard, buildSkippedList, MAX_ITEMS, buildBriefing, buildPromoteCheck, buttonLabel } = require('./card');
+const { buildStatus } = require('./status');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CARD_DAYS = 30;
@@ -105,10 +106,20 @@ function asApp(appId, build) {
 async function sendCard(rest, channelId, card, appId) {
     return rest.post(Routes.channelMessages(channelId), { body: { flags: 32768, components: asApp(appId, () => buildCard(card)), allowed_mentions: { parse: [] } } });
 }
+// Where a card goes (news-live-status, 2026-12-06 22:25 EST): the thread under the pinned status message, so the channel itself shows only the status. No thread (it could not be opened, or the status was never posted) means the channel, as before.
+async function cardTarget(cfg) {
+    try {
+        const st = (await require('../../models/BotControls').findById('global', { newsStatus: 1 }).lean())?.newsStatus;
+        if (st?.threadId && st.channelId === cfg.channel) return st.threadId;
+    } catch { /* no database: the channel */ }
+    return cfg.channel;
+}
 async function redrawCard(rest, card, appId) {
     if (!card.cardChannelId || !card.cardMessageId) return;
     await rest.patch(Routes.channelMessage(card.cardChannelId, card.cardMessageId), { body: { flags: 32768, components: asApp(appId, () => buildCard(card)), allowed_mentions: { parse: [] } } })
         .catch(err => console.error('News card redraw failed:', err?.message || err));
+    // A card changed (Undo, Dismiss, a box opened): the status message's lists change with it.
+    refreshStatus(rest, { appId });
 }
 
 // ---- Auto-draft (2026-11-04 23:59 EST) ----
@@ -270,8 +281,18 @@ async function storeCard(fields) {
 async function postCardOrUndo(rest, cfg, doc, appId) {
     const NewsCard = require('../../models/NewsCard');
     try {
-        const sent = await sendCard(rest, cfg.channel, doc.toObject(), appId);
-        await NewsCard.updateOne({ _id: doc._id }, { $set: { cardMessageId: sent.id } });
+        const target = await cardTarget(cfg);
+        let sent;
+        try { sent = await sendCard(rest, target, doc.toObject(), appId); } catch (err) {
+            // The thread was deleted or locked: forget it and post in the channel, so the card (and its Undo) still lands. The next status refresh opens a new thread with a new status message only if the status message is gone too.
+            if (target === cfg.channel) throw err;
+            console.error('News triage: the cards thread refused a card, posting it in the channel:', err?.message || err);
+            await require('../../models/BotControls').updateOne({ _id: 'global' }, { $set: { 'newsStatus.threadId': '' } }).catch(() => {});
+            sent = await sendCard(rest, cfg.channel, doc.toObject(), appId);
+        }
+        await NewsCard.updateOne({ _id: doc._id }, { $set: { cardMessageId: sent.id, cardChannelId: sent.channel_id || target } });
+        await pingIfNeeded(rest, cfg, doc, sent, appId);
+        refreshStatus(rest, { appId });
         return sent;
     } catch (err) {
         await NewsCard.deleteOne({ _id: doc._id }).catch(() => {});
@@ -330,6 +351,9 @@ async function processPost(post, { rest, selfId, appId, force = false, env = pro
         // Next-season items go straight into the Next Season Draft (draftMerge.js); the card then shows what was drafted, with Undo, and keeps a button only for this season's items, patch notes, and a draft draw with no image.
         let drafted = null; let cardItems = card;
         if (cfg.autoDraft) ({ drafted, cardItems } = await autoDraft(post, card, ctx, actorId));
+        // His skip rules are not only for the draft (news-live-status, 2026-12-06 22:31 EST): "we dont mention strongboxes" holds for this season too, so a live crate or strongbox no longer gets an Add button, a status line or a ping.
+        const kinds = await skipKinds();
+        cardItems = cardItems.filter(it => it.where === 'draft' || !require('./draftMerge').skippedKind(it.name, kinds));
         // The same draw from #official-codm-news and #leaks gets one card: an item another card from the last two weeks already holds is left off.
         const recent = await NewsCard.find({ createdAt: { $gte: new Date(Date.now() - 14 * DAY_MS) } }, { items: 1 }).lean();
         // A duplicate is the same thing on the same day: a later post that moves the date or confirms a leak gets its own card, because the earlier card holds the old date (think-pass, 2026-11-04 22:09 EST).
@@ -495,7 +519,7 @@ async function gatherBriefing(rest, cfg, now = new Date()) {
             const cur = cursors.find(c => c.channelId === id);
             let name = id; try { name = (await rest.get(Routes.channel(id))).name || id; } catch { /* unreadable */ }
             const lastAt = cur ? snowflakeTime(cur.lastMessageId) : null;
-            out.channels.push({ name, lastAt, stale: !lastAt || now - lastAt > 3 * DAY_MS });
+            out.channels.push({ id, name, lastAt, stale: !lastAt || now - lastAt > 3 * DAY_MS });
         }
     } catch { /* no database */ }
     return out;
@@ -520,16 +544,89 @@ async function postSkippedList(rest, { env = process.env, appId } = {}) {
     } catch {
         entries = state.skipped.splice(0); rows = [];
     }
-    // The skipped list now rides in the daily briefing (2026-11-05 11:07 EST), which posts every day, so a quiet day still says the watcher is alive.
-    const brief = await gatherBriefing(rest, cfg);
-    brief.skipped = entries;
-    brief.skipKinds = await skipKinds();
-    try {
-        await rest.post(Routes.channelMessages(cfg.channel), { body: { flags: 32768, components: asApp(appId, () => buildBriefing(brief)), allowed_mentions: { parse: [] } } });
-        state.stats = { reads: 0, costUsd: 0, carded: 0, drafted: 0, failures: 0 }; state.statsSince = new Date();
-    } catch (err) { console.error('News triage: the briefing could not be posted:', err?.message || err); return 0; }
-    if (rows.length) { try { await require('../../models/NewsSkip').deleteMany({ _id: { $in: rows.map(r => r._id) } }); } catch { /* the TTL removes them */ } }
+    // The daily briefing is retired (news-live-status, 2026-12-06 22:25 EST): the daily run refreshes the one status message instead, so its "Updated" time still says the watcher is alive on a quiet day. Skipped posts stay listed there until their TTL, so Make a card works for longer than one day.
+    const st = await refreshStatus(rest, { env, appId });
+    if (st) { state.stats = { reads: 0, costUsd: 0, carded: 0, drafted: 0, failures: 0 }; state.statsSince = new Date(); }
     return entries.length;
+}
+
+// ---- The live status message (news-live-status, 2026-12-06 22:25 EST) ---- Harkirat picked one message over a card per post and a daily briefing: pinned in NEWS_CHANNEL, edited in place on every change, the per-post cards in a thread under it, and a ping only when something needs him. utils/newsTriage/status.js draws it; this gathers and sends. One refresh at a time: two cards landing together must not both find no message and post two.
+let statusChain = Promise.resolve();
+function refreshStatus(rest, opts = {}) {
+    const run = statusChain.then(() => doRefreshStatus(rest, opts)).catch(err => { console.error('News triage: the status message could not be updated:', err?.message || err); return null; });
+    statusChain = run;
+    return run;
+}
+async function gatherStatus(rest, cfg, now = new Date()) {
+    const s = await gatherBriefing(rest, cfg, now);
+    s.skipKinds = await skipKinds();
+    s.updatedAt = now;
+    const NewsCard = require('../../models/NewsCard');
+    const st = (await require('../../models/BotControls').findById('global', { newsStatus: 1 }).lean().catch(() => null))?.newsStatus || {};
+    const link = (ch, m) => (st.guildId && ch ? `https://discord.com/channels/${st.guildId}/${ch}${m ? `/${m}` : ''}` : '');
+    s.threadUrl = st.threadId ? link(st.threadId) : '';
+    try {
+        const cards = await NewsCard.find({ draftChangeId: { $nin: [null, ''] }, createdAt: { $gte: new Date(now - CARD_DAYS * DAY_MS) } }).sort({ createdAt: -1 }).limit(25).lean();
+        s.changes = cards.map(c => {
+            const n = verb => (c.draftLines || []).filter(l => l.startsWith(verb)).length;
+            return { cardId: String(c._id), at: c.createdAt, source: c.sourceName === 'Next Season Draft' ? 'carry-over' : (c.sourceName || 'news'), added: n('Added'), updated: n('Updated'), removed: n('Removed'), undone: Boolean(c.draftUndone), cardUrl: link(c.cardChannelId, c.cardMessageId) };
+        });
+    } catch { s.changes = []; }
+    // Items for the LIVE bot that wait on a /manage box, newest first: the one dropdown that replaces a button per item per card. Opened or dismissed ones drop off.
+    s.liveItems = [];
+    try {
+        const open = await NewsCard.find({ createdAt: { $gte: new Date(now - 7 * DAY_MS) }, dismissed: { $ne: true }, 'items.action': { $exists: true } }, { items: 1 }).sort({ createdAt: -1 }).lean();
+        for (const c of open) (c.items || []).forEach((it, i) => { if (it.where !== 'draft' && it.state !== 'opened' && buttonLabel(it)) s.liveItems.push({ cardId: String(c._id), index: i, name: it.name, label: buttonLabel(it) }); });
+    } catch { /* no database */ }
+    try {
+        const names = new Map((s.channels || []).map(c => [c.id, c.name]));
+        const rows = await require('../../models/NewsSkip').find({}).sort({ _id: -1 }).limit(25).lean();
+        s.skipped = rows.map(r => ({ channelId: r.channelId, messageId: r.messageId, source: names.get(r.channelId) || 'news', reason: r.reason, at: r.createdAt || (r._id?.getTimestamp ? r._id.getTimestamp() : now) }));
+    } catch { s.skipped = []; }
+    return s;
+}
+async function doRefreshStatus(rest, { env = process.env, appId, now = new Date() } = {}) {
+    const cfg = config(env);
+    if (!cfg.channel) return null;
+    const BotControls = require('../../models/BotControls');
+    const s = await gatherStatus(rest, cfg, now);
+    const st = (await BotControls.findById('global', { newsStatus: 1 }).lean())?.newsStatus || {};
+    if (st.channelId === cfg.channel && st.messageId) {
+        try {
+            await rest.patch(Routes.channelMessage(st.channelId, st.messageId), { body: { flags: 32768, components: asApp(appId, () => buildStatus(s, { now })), allowed_mentions: { parse: [] } } });
+            return st;
+        } catch (err) {
+            // Deleted (10008) means post a new one; anything else is a real failure, and posting a second status would leave two.
+            if (err?.code !== 10008 && err?.status !== 404) throw err;
+        }
+    }
+    const sent = await rest.post(Routes.channelMessages(cfg.channel), { body: { flags: 32768, components: asApp(appId, () => buildStatus(s, { now })), allowed_mentions: { parse: [] } } });
+    const next = { channelId: cfg.channel, messageId: sent.id, guildId: sent.guild_id || st.guildId || '', threadId: '' };
+    if (!next.guildId) { try { next.guildId = (await rest.get(Routes.channel(cfg.channel))).guild_id || ''; } catch { /* links go without a server id */ } }
+    // Pinning and the thread are nice to have: each needs a permission Dioreo Admin may lack there (Pin Messages, Create Public Threads), and without them the status still works and the cards stay in the channel.
+    try { await rest.put(Routes.channelMessagesPin(cfg.channel, sent.id)); } catch (err) { console.warn('News triage: could not pin the status message (Dioreo Admin needs Pin Messages there):', err?.message || err); }
+    try { next.threadId = (await rest.post(Routes.threads(cfg.channel, sent.id), { body: { name: 'News cards', auto_archive_duration: 10080 } })).id || ''; } catch (err) { console.warn('News triage: could not open the cards thread, cards stay in the channel:', err?.message || err); }
+    await BotControls.updateOne({ _id: 'global' }, { $set: { newsStatus: next } }, { upsert: true });
+    return next;
+}
+// One ping when a card holds something for the LIVE bot (a row to add, dates to fix): those are the time-sensitive items, and the owner channel (utils/ownerInbox.js) is where his pings go. Draft changes never ping: they wait for Promote. A small card, never a sentence (2026-12-06 22:42 EST, Harkirat on the first pings: "so prose heavy and ugly"): a heading with the count, one item per line with its kind, where it came from, and one button to the card itself.
+function buildPing(doc, live, cardUrl) {
+    const { kindLabel } = require('./card');
+    const emojis = require('../emojiMap');
+    const kindEmoji = it => (it.kind === 'draw' ? (it.drawType === 'returning' ? emojis.returningDraws : emojis.newDraws) : { event: emojis.events, mode: emojis.modes, patch: emojis.patchNotes }[it.kind] || emojis.mngInfo);
+    const lines = [`### ${emojis.news} For the live bot · ${live.length}`, ...live.slice(0, 5).map(it => `${kindEmoji(it)} **${it.name}** · ${it.action === 'fix' ? 'dates to fix' : kindLabel(it)}`), `-# ${live.length > 5 ? `+${live.length - 5} more · ` : ''}from #${doc.sourceName || 'news'}`];
+    const parts = [{ type: 10, content: lines.join('\n') }];
+    if (cardUrl) parts.push({ type: 1, components: [{ type: 2, style: 5, label: 'Open the card', url: cardUrl }] });
+    return [{ type: 17, accent_color: 0x3A5068, components: parts }];
+}
+async function pingIfNeeded(rest, cfg, doc, sent, appId) {
+    const live = (doc.items || []).filter(it => it.where !== 'draft' && buttonLabel(it));
+    if (!live.length) return;
+    let guildId = '';
+    try { guildId = (await require('../../models/BotControls').findById('global', { newsStatus: 1 }).lean())?.newsStatus?.guildId || ''; } catch { /* no link */ }
+    const cardUrl = guildId && sent?.id ? `https://discord.com/channels/${guildId}/${sent.channel_id || cfg.channel}/${sent.id}` : '';
+    try { await require('../ownerInbox').postOwnerNotice({ rest }, { flags: 32768, components: asApp(appId, () => buildPing(doc, live, cardUrl)) }); }
+    catch (err) { console.error('News triage: the owner ping failed:', err?.message || err); }
 }
 
 // Milliseconds to the next 00:05 UTC, just after the game's daily update (the same moment utils/drawEndReminder.js uses).
@@ -539,4 +636,4 @@ function msUntilNextDigest(now = new Date()) {
     return next - now;
 }
 
-module.exports = { officialCalendar, loadReadCount, recheckEdited, config, enabled, toPost, processPost, enqueue, noteSourceChange, postSkippedList, msUntilNextDigest, redrawCard, loadContext, state, carryOver, draftLines, autoDraft, draftReadiness, gatherBriefing, promoteCheck, skipKinds, promoteDue, fixStillWrong, rereadEdited };
+module.exports = { buildPing, refreshStatus, gatherStatus, cardTarget, officialCalendar, loadReadCount, recheckEdited, config, enabled, toPost, processPost, enqueue, noteSourceChange, postSkippedList, msUntilNextDigest, redrawCard, loadContext, state, carryOver, draftLines, autoDraft, draftReadiness, gatherBriefing, promoteCheck, skipKinds, promoteDue, fixStillWrong, rereadEdited };
