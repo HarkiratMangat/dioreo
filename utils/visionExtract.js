@@ -16,7 +16,8 @@ const PRICING_PER_1M_TOKENS = [
 function estimateVisionCostUsd(gcpLocation, usageMetadata, at = new Date()) {
     const period = PRICING_PER_1M_TOKENS.find(p => p.until === null || at < new Date(p.until));
     const rates = gcpLocation === 'global' ? period.global : period.regional;
-    const inputTokens = usageMetadata?.promptTokenCount || 0;
+    // The page text a tool fetched (URL context, Google Search) bills as input too, and Vertex reports it apart as toolUsePromptTokenCount (season-auto-draft, 2026-12-06 20:52 EST: one official read is ~17,800 such tokens, which the log left out, showing $0.009 for a read that costs about $0.023).
+    const inputTokens = (usageMetadata?.promptTokenCount || 0) + (usageMetadata?.toolUsePromptTokenCount || 0);
     // thoughtsTokenCount is reported separately from candidatesTokenCount and billed at the output rate. Before 2026-10-19 the log counted candidates only, so every earlier vision_call_cost line under-reports a thinking model's real cost.
     const outputTokens = (usageMetadata?.candidatesTokenCount || 0) + (usageMetadata?.thoughtsTokenCount || 0);
     // Cached input tokens (implicit or explicit caching) bill at 10% of the input rate, and a Flex PayGo request (trafficType ON_DEMAND_FLEX) at half of everything (2026-11-05 10:56 EST, Google's context-cache and Flex PayGo pages). Before this, a cached or flex read was logged at the full price.
