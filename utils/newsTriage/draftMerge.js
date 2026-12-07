@@ -43,7 +43,10 @@ const day = d => (d ? new Date(d).toISOString().slice(0, 10) : '');
 const sig = row => [row.title || '', day(row.date), day(row.endDate)].join('|');
 // The strict name match is resolve.js's strictName, so the merge and resolve's own skips and fixes agree on what counts as the same item (invariants pass, 2026-11-05 17:06 EST). A "Series Vault" is a Series Armory under CODM's new label (2026-12-06 14:30 EST, his desk note: "the vault and armory is the same thing"), so the two names are one item.
 const canon = s => String(s || '').replace(/\bseries vault\b/i, 'Series Armory');
-const same = (a, b) => strictName(a, b) || strictName(canon(a), canon(b));
+// A plain "Draw", a "Series Armory" and a "Mythic Drop" are different kinds of draw, so two names whose kinds differ are never one item: strictName drops the kind word, and the Season 11 replay merged the official "Holiday Series Armory" into a leak's "Holiday Draw" (2026-12-06 20:44 EST). A name with no kind word still matches either.
+const drawKindOf = t => { const s = canon(t).toLowerCase(); return /series armory/.test(s) ? 'armory' : /mythic drop/.test(s) ? 'mythic' : /\bdraw\s*$/.test(s) ? 'draw' : ''; };
+const kindsAgree = (a, b) => { const x = drawKindOf(a), y = drawKindOf(b); return !x || !y || x === y; };
+const same = (a, b) => (strictName(a, b) || strictName(canon(a), canon(b))) && kindsAgree(a, b);
 // Rows news triage wrote and he removed since are not drafted again (spec § What it never does, 2026-12-06 19:35 EST): `draft.newsWritten` lists every row it added; one listed and no longer in the draft was removed by him (a /manage delete or box edit).
 const group = list => (list === 'calendar' ? 'calendar' : 'draws');
 // The written title must be the same name exactly (case, punctuation, Vault = Armory aside) and no longer be in the draft: strictName drops the kind word, so "you removed Capylulu Draw" blocked "Capylulu Event" (the Season 11 replay, 2026-12-06 20:04 EST).

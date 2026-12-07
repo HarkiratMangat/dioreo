@@ -70,4 +70,14 @@ t('a season title is never an item, and a named skip matches with a kind word af
     assert.strictEqual(M.skippedKind('Polar Recon Themed Event'), 'named');
     assert.strictEqual(M.skippedKind('Polar Recontest Event'), null, 'only the whole name');
 });
+t('a Draw and a Series Armory are never one item; a vehicle draw from the official read prices as the Ford draws', () => {
+    const d = { newDraws: [], returningDraws: [], calendar: [] };
+    const leak = { id: 'l', channelId: 'leaks', official: false };
+    M.applyDraftChanges(d, M.planDraftChanges(d, [{ where: 'draft', kind: 'draw', change: 'new', name: 'Holiday Draw', start: D('2026-12-24'), startText: '12/24', certainty: 'confirmed', rewards: [] }], leak).changes);
+    const items = O.toItems({ calendar: [{ name: 'Holiday Series Armory', start: '12/25', end: '2/2', kind: 'draw', returning: true }, { name: 'Throttle Up Draw', start: '12/22', end: '1/4', kind: 'draw', vehicle: true }] }, { bpStart: D('2026-12-10') });
+    M.applyDraftChanges(d, M.planDraftChanges(d, items, { id: 'official-11', channelId: 'official-web', official: true }).changes);
+    assert.ok(d.returningDraws.some(r => r.title === 'Holiday Series Armory'), 'the armory is its own row');
+    assert.ok(d.newDraws.some(r => r.title === 'Holiday Draw'));
+    assert.strictEqual(d.newDraws.find(r => r.title === 'Throttle Up Draw').priceType, 'legendaryGunReactive');
+});
 console.log(`newsOfficial: ${n} passed`);

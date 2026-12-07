@@ -678,7 +678,7 @@ check('the handler owns news| and nothing else', async () => {
     check('rule: a name decides a skip, a fix or a merge only when it is the same item', () => {
         const RB = bodies(srcOf('../utils/newsTriage/resolve.js'));
         assert.deepStrictEqual(Object.entries(RB).filter(([n, b]) => n !== 'sameName' && /\bsameName\(/.test(b)).map(([n]) => n), ['catalogueMatch'], 'only the draw index lookup matches loosely');
-        assert.ok(!/\bsameName\(/.test(P) && /const same = (strictName|\(a, b\) => strictName\(a, b\) \|\| strictName\(canon\(a\), canon\(b\)\));/.test(srcOf('../utils/newsTriage/draftMerge.js')));
+        assert.ok(!/\bsameName\(/.test(P) && /const same = (strictName|\(a, b\) => \(strictName\(a, b\) \|\| strictName\(canon\(a\), canon\(b\)\)\) && kindsAgree\(a, b\));/.test(srcOf('../utils/newsTriage/draftMerge.js')));
         for (const [a, b] of [['Nuketown Halloween', 'Nuketown'], ['Halloween Sale', 'Halloween Series Armory'], ['Street Fighter Series Armory II', 'Street Fighter Series Armory'], ['Gunsmith Challenge 2', 'Gunsmith Challenge'], ['Battle Royale: Blackout', 'Blackout']]) assert.strictEqual(r.strictName(a, b), false, `${a} ~ ${b}`);
         for (const [a, b] of [['The Hunger Eternal Draw', 'Hunger Eternal'], ['Fangs Wars', 'Fang Wars'], ['Winter Festival', 'Winter Festival Event'], ['Halloween', 'Halloween Event']]) assert.strictEqual(r.strictName(a, b), true, `${a} ~ ${b}`);
         assert.strictEqual(r.sameName('Street Fighter Series Armory II', 'Street Fighter Series Armory'), false, 'a numeral is another draw in the index too');

@@ -51,7 +51,8 @@ async function readOfficial(urls, { onUsage } = {}) {
     const prompt = [
         `Read these official Call of Duty: Mobile season pages:\n${list.join('\n')}`,
         'List every item of the season calendar and every returning offer, from all the pages together, once each. Answer ONLY with JSON:',
-        '{"calendar":[{"name":"","start":"M/D","end":"M/D or season or null","kind":"draw|event|mode|sale","returning":false}],"undated":[{"name":"","kind":"draw|event|mode|sale","returning":false}]}',
+        '{"calendar":[{"name":"","start":"M/D","end":"M/D or season or null","kind":"draw|event|mode|sale","returning":false,"vehicle":false}],"undated":[{"name":"","kind":"draw|event|mode|sale","returning":false,"vehicle":false}]}',
+        '- "vehicle" is true for a draw whose top reward is a vehicle (a motorcycle, car or ATV).',
         '- start and end exactly as the page lists them (M/D); "season" when it runs all season; null when no end is given.',
         '- an item that runs in two separate windows is two rows, one per window.',
         '- an event\'s chapters, weeks or parts that have their own start dates are their own rows, under the chapter\'s own title as the page writes it ("Wasteland 141: Chapter 1 – Into the Wasteland"), as well as the event itself.',
@@ -86,7 +87,7 @@ function toItems(read, { bpStart }) {
     const items = [];
     // The pages are third-party text, so names are cleaned as a post's are (mentions, links, markdown; 120 characters) and the list is capped (commit security review, 2026-12-06 19:44 EST).
     const { cleanName } = require('./model');
-    const base = r => ({ where: 'draft', change: r.returning ? 'returning' : 'new', name: cleanName(r.name), rewards: [], certainty: 'confirmed', drawType: r.returning ? 'returning' : 'new', kind: KIND[r.kind] || 'event', sale: r.kind === 'sale', official: true, doubleCP: DOUBLE_CP.test(String(r.name || '')) });
+    const base = r => ({ where: 'draft', change: r.returning ? 'returning' : 'new', name: cleanName(r.name), rewards: [], certainty: 'confirmed', drawType: r.returning ? 'returning' : 'new', kind: KIND[r.kind] || 'event', sale: r.kind === 'sale', official: true, doubleCP: DOUBLE_CP.test(String(r.name || '')), ...(r.kind === 'draw' && r.vehicle === true ? { priceType: 'legendaryGunReactive' } : {}) }); // a vehicle draw prices as the Ford collab draws (his rule, 2026-12-06 14:00 EST)
     // A season title is never a calendar item (the Season 11 replay, 2026-12-06 20:05 EST: three returning Battle Pass Vaults came back named "Season 10 — The Hunt" and escaped the vault skip).
     const notSeason = r => r && !/^season\s+\d+\s+[—-]/i.test(String(r.name || ''));
     for (const r of (read?.calendar || []).filter(notSeason).slice(0, MAX_ITEMS)) {
