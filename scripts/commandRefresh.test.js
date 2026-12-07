@@ -53,10 +53,11 @@ t('a season line with a range sets the start; a single date clears it; a blank l
     const skipped = [];
     const ranged = applyFields(current, {}, 'bp', 'Battle Pass, Aug 6, 2026 - Nov 17, 2026', 'Battle Pass', skipped);
     assert.strictEqual(ranged.start.toISOString(), '2026-08-06T00:00:00.000Z');
-    assert.strictEqual(ranged.end.toISOString(), '2026-11-18T00:00:00.000Z');
+    // A season ends at 00:00 UTC of the day typed, the moment the next season starts (2026-12-06 17:41 EST).
+    assert.strictEqual(ranged.end.toISOString(), '2026-11-17T00:00:00.000Z');
     const single = applyFields(ranged, {}, 'bp', 'Battle Pass, Nov 20, 2026', 'Battle Pass', skipped);
     assert.strictEqual(single.start, null);
-    assert.strictEqual(single.end.toISOString(), '2026-11-21T00:00:00.000Z');
+    assert.strictEqual(single.end.toISOString(), '2026-11-20T00:00:00.000Z');
     const untouched = applyFields(ranged, {}, 'bp', '', 'Battle Pass', skipped);
     assert.strictEqual(untouched.start, ranged.start);
     assert.deepStrictEqual(skipped, []);

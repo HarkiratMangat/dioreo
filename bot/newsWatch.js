@@ -119,7 +119,7 @@ function registerNewsWatch(client) {
         // Also at start-up: a bot that was down at 00:05 UTC the day before a season would otherwise never post its promote check (it posts once per season).
         pipeline.promoteCheck(client.rest, { appId: appIdOf(client) }).catch(() => {});
         setTimeout(() => {
-            const daily = () => { pipeline.postSkippedList(client.rest, { appId: appIdOf(client) }).catch(() => {}); pipeline.carryOver(client.rest, { appId: appIdOf(client) }).catch(() => {}); pipeline.promoteCheck(client.rest, { appId: appIdOf(client) }).catch(() => {}); };
+            const daily = () => { pipeline.postSkippedList(client.rest, { appId: appIdOf(client) }).catch(() => {}); pipeline.carryOver(client.rest, { appId: appIdOf(client) }).catch(() => {}); pipeline.officialCalendar(client.rest, { appId: appIdOf(client) }).catch(() => {}); pipeline.promoteCheck(client.rest, { appId: appIdOf(client) }).catch(() => {}); };
             daily();
             setInterval(daily, 24 * 60 * 60 * 1000).unref();
         }, pipeline.msUntilNextDigest()).unref();

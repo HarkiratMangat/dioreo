@@ -329,6 +329,7 @@ The **story** behind the bot: discoveries, bugs and their real root causes, the 
 - 2026-11-21 13:27 EST — The 401 that switched the bot off for two hours, and what now catches it (v3.24.0)
 - 2026-11-22 21:20 EST — Thinking passes stop using the sequential-thinking tool (v3.24.1)
 - 2026-11-23 20:47 EST — The Epic Characters Series Armory: a fourth armory type, and the click-test that found its draw dated at the wrong end (v3.25.0)
+- 2026-12-06 21:24 EST — The next season drafts itself: news triage reads the official season blog and fills the draft every day (v3.26.0)
 - *Earlier milestones* `[backfill — expand later from transcripts]`
 
 **Part B — Lessons Ledger (thematic, no dated entries)** — reusable takeaways grouped by theme: War stories / root causes · Walk-backs & reversals · Design decisions & the "why" · Platform / library gotchas · Process lessons / tips · Concerns / open risks · Collaboration insights.
@@ -5221,6 +5222,16 @@ Dark Ritual went live on 2026-11-23 at 7 PM Toronto as the first Series Armory o
 - **A green suite measures what the tests were written to ask.** The data semantics (start versus end) lived in how `/draws` reads a row, not in any assertion, so only looking at the real screen found it.
 - **Derive a date from the display's own arithmetic, and check which end of the countdown it came from.**
 - **Generated pages follow their catalog:** the new text-command alias changed `/commands`, so `public/commands.html` had to be rebuilt or CI's staleness check fails.
+
+## 2026-12-06 21:24 EST — The next season drafts itself: news triage reads the official season blog and fills the draft every day (v3.26.0)
+
+News triage used to turn posts into cards and stage next-season items it was sure of. Harkirat still built each season's draft by hand from the official blog and the Reddit post. On 2026-12-06 he asked for it to run on its own every day.
+
+The Season 11 draft he had just written by hand became the answer key. A read-only replay of 64 stored AI reads plus one official read scored each field: 39 of his 40 items, 0 duplicates, 0 wrong pictures. The replay found what unit tests could not. A name match that drops kind words had made "Capylulu Event" the same item as "Capylulu Draw". A loose draw-index lookup had put three other draws' pictures on Season 11 draws. Both now compare exact names.
+
+The official pages refuse a plain fetch, and the bot must never pretend to be a browser, so Gemini's URL context reads them. The blog's address can be built from the season title and start. The Reddit post has a random id, and Reddit took no new API apps (his try returned "Max clients have been reached"), so blog only it is: 36 of 40, against 38 with Reddit.
+
+Lesson: a `;` chained commit shipped a line cut short by a mid-line comment. Chain the commit after the tests with `&&`.
 
 # Part B — Lessons Ledger (thematic)
 

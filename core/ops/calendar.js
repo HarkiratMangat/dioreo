@@ -27,7 +27,7 @@ function validateEvent(payload) {
     if (isAlreadyDated(payload)) {
         return {
             ok: true, errors: [],
-            normalized: { payload: { ...payload, isOngoing: !!payload.isOngoing, isDoubleCP: !!payload.isDoubleCP } }
+            normalized: { payload: { ...payload, isOngoing: !!payload.isOngoing, isDoubleCP: !!payload.isDoubleCP, ...(payload.isSale !== undefined ? { isSale: !!payload.isSale } : {}) } }
         };
     }
     const errors = [];
@@ -45,7 +45,8 @@ function validateEvent(payload) {
     const category = normalizeCalendarCategory(payload.category, title);
     return {
         ok: true, errors: [],
-        normalized: { payload: { title, date: parsedStart, endDate: parsedEnd, isOngoing, category, isDoubleCP: !!payload.isDoubleCP } }
+        // isSale only when the caller sent it (2026-12-06 21:03 EST): calendar.edit sets exactly the payload's keys, so a forced `false` from the draws panel's End Date, Quick Add or the portal would have wiped a sale's flag.
+        normalized: { payload: { title, date: parsedStart, endDate: parsedEnd, isOngoing, category, isDoubleCP: !!payload.isDoubleCP, ...(payload.isSale !== undefined ? { isSale: !!payload.isSale } : {}) } }
     };
 }
 

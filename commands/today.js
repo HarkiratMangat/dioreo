@@ -16,7 +16,7 @@ const SeasonalData = require('../models/SeasonalData');
 const UserPreference = require('../models/UserPreference');
 const emojis = require('../utils/emojiMap');
 // An entry's name, with the 2X CP emoji beside a Double CP row (2026-11-11 22:03 EST, his ask), read at render time.
-const named = (e) => `${e.title}${e.isDoubleCP && emojis.doubleCp ? ` ${emojis.doubleCp}` : ''}`;
+const named = (e) => `${e.title}${e.isDoubleCP && emojis.doubleCp ? ` ${emojis.doubleCp}` : ''}${e.isSale && require('../utils/emojiReady')(emojis.sale) ? ` ${emojis.sale}` : ''}`;
 const { getAccentColorForCommand } = require('../utils/accentColor');
 const { toBoldItalicUnicode } = require('../utils/titleBlock');
 const { seasonEmojiFor } = require('../utils/seasonEmoji');

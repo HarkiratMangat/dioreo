@@ -136,7 +136,20 @@ function buildBriefing(b, { dayLabel } = {}) {
         if (r.leakOnly.length) lines.push(`- Expected, not confirmed yet: ${listNames(r.leakOnly)}`);
         if ((r.undated || []).length) lines.push(`- ${warn} No post has dated these yet (they sit on the season start): ${listNames(r.undated)}`);
         if ((r.stillRunning || []).length) lines.push(`- ${warn} Live with no end date, may run into next season: ${listNames(r.stillRunning)}`);
-        parts.push({ type: 14, spacing: 1, divider: true }, { type: 10, content: lines.join('\n').slice(0, 1400) });
+        // The season checklist (season-auto-draft, 2026-12-06 20:00 EST; spec § What he sees): only what fails, plus how many pass, so the briefing stays under Discord's 4,000 characters.
+        const checks = [
+            [r.title, 'Season title'], [r.bpStart, 'Battle Pass start'], [r.bpEnd && r.bpEnd !== 'TBD' && !r.bpEndPrefill, r.bpEndPrefill ? 'Battle Pass end pre-filled from the Ranked end: confirm it in-game at launch' : 'Battle Pass end'],
+            [r.ranked, 'Ranked season'], [r.dmz, 'DMZ season'], [!r.noEmoji, 'Season emoji (yours to upload)'], [!r.noBanners, 'The 3 /calendar banners (yours; the live ones stay until then)'],
+            [!(r.pendingPicture || []).length, `Draws waiting for a picture: ${listNames(r.pendingPicture || [])}`], [!(r.noPriceType || []).length, `Draws with no price type: ${listNames(r.noPriceType || [])}`],
+            [!(r.crossPage || []).length, `On two /calendar pages: ${listNames(r.crossPage || [])}`],
+            [!(r.lookAlikes || []).length, `Might be one draw (check, then remove the extra): ${listNames(r.lookAlikes || [], 3)}`],
+            [!(r.lookAlikeRows || []).length, `Might be one calendar item under two names: ${listNames(r.lookAlikeRows || [], 3)}`],
+            // Reads start ten days before the season, so earlier the official calendar is not a failing check (2026-12-06 21:03 EST).
+            [!r.official || r.official.readDay || (r.startsAt && new Date(r.startsAt).getTime() - Date.now() > 10 * 24 * 60 * 60 * 1000), r.official && !r.official.found ? 'Official calendar not found yet' : 'Official calendar not read yet'],
+        ];
+        const failing = checks.filter(([pass]) => !pass);
+        lines.push(`**Season checklist**: ${checks.length - failing.length} of ${checks.length} pass${failing.length ? ' · needs your eyes:' : ''}`, ...failing.map(([, label]) => `- ${warn} ${label}`));
+        parts.push({ type: 14, spacing: 1, divider: true }, { type: 10, content: lines.join('\n').slice(0, 1900) });
     }
     if ((b.fixes || []).length) {
         const lines = [`**The bot may be wrong about** (${b.fixes.length})`, ...b.fixes.slice(0, 6).map(f => `- ${f.name}: ${f.text}`)];

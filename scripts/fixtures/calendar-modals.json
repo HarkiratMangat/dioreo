@@ -47,9 +47,9 @@
           {
             "type": 4,
             "custom_id": "category",
-            "label": "Section (draw / event / playlist)",
+            "label": "Section (draw / event / sale / playlist)",
             "style": 1,
-            "placeholder": "blank = auto-detect from title",
+            "placeholder": "blank = auto-detect; sale = an event with the sale emoji",
             "required": false
           }
         ]
@@ -217,7 +217,7 @@
           {
             "type": 4,
             "custom_id": "category",
-            "label": "Section (draw / event / playlist)",
+            "label": "Section (draw / event / sale / playlist)",
             "style": 1,
             "value": "playlist",
             "required": false

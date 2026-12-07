@@ -205,6 +205,8 @@ function resolveItem(raw, ctx) {
         kind: raw.kind, change: raw.change, name: cat ? cat.title : raw.name, rewards: raw.rewards || [],
         startText: raw.start || '', endText: raw.end || '', start: startUsed, end,
         where, action: fix ? 'fix' : action, drawType, certainty: raw.certainty, catalogueTitle: cat ? cat.title : '', warnings, doubleCP: Boolean(raw.doubleCP),
+        // season-auto-draft (2026-12-06 19:35 EST): the draw index's price type and picture travel with the item, and `catalogueExact` says whether the post's own name is that entry's title or alias by the strict match. A picture is used only on an exact match (his rule: a wrong picture is worse than none; Season 11 staged three draws with another draw's picture).
+        priceType: cat ? (cat.priceType || '') : '', catalogueImage: cat ? (cat.imageUrl || '') : '', catalogueExact: Boolean(cat && [cat.title, ...(cat.aliases || [])].some(t => strictName(t, raw.name))),
         ...(fix ? { fixList: fix.fixList, fixId: fix.fixId, fixDrawType: fix.fixDrawType, curStart: fix.curStart, curEnd: fix.curEnd } : {}),
     };
 }

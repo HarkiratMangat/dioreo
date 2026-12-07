@@ -84,25 +84,27 @@ function endDayOf(date) {
 function formatAdminEndDate(date) {
     return date ? formatAdminDate(endDayOf(date)) : '';
 }
-function parseAdminEndDate(dateStr, now = new Date()) {
+// `boundary` (2026-12-06 17:41 EST, Harkirat: "at jan 13 0:00 utc, the previous season ends and the new season begins, simultaneously at the same moment"): a SEASON's end is the moment the next season starts, so a typed day is that day's 00:00 UTC, never the day after. Only the season Titles & Deadlines lines pass it (core/ops/season.js); calendar and draw ends stay inclusive, as the game lists them.
+function parseAdminEndDate(dateStr, now = new Date(), { boundary = false } = {}) {
     const text = String(dateStr || '').trim();
     const counted = require('./countdown').snapCountdown(text, now);
     if (counted) return counted;
     const day = parseAdminDate(text);
-    if (!day || isIsoDay(text) || RELATIVE_END.test(text)) return day;
+    if (!day || boundary || isIsoDay(text) || RELATIVE_END.test(text)) return day;
     const r = chrono.parse(text, new Date(), { timezone: 0 })[0];
     return r && r.start && r.start.isCertain('hour') ? day : new Date(day.getTime() + DAY_MS);
 }
-function parseAdminDateRange(dateStr) {
+// `boundary`: the range's end is a season boundary, read as the typed day itself (parseAdminEndDate's `boundary`).
+function parseAdminDateRange(dateStr, { boundary = false } = {}) {
     const cleanStr = String(dateStr || '').trim();
     if (!cleanStr) return null;
-    const asTyped = readAdminDateRange(cleanStr);
+    const asTyped = readAdminDateRange(cleanStr, boundary);
     if (asTyped) return asTyped;
     const spaced = spaceRangeDash(cleanStr);
-    return spaced !== cleanStr ? readAdminDateRange(spaced) : null;
+    return spaced !== cleanStr ? readAdminDateRange(spaced, boundary) : null;
 }
 
-function readAdminDateRange(cleanStr) {
+function readAdminDateRange(cleanStr, boundary = false) {
     const utcDay = d => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0, 0, 0, 0));
     const tbd = cleanStr.match(/^(.*?)\s*(?:-|–|—|to)\s*tbd$/i);
     if (tbd) {
@@ -121,7 +123,7 @@ function readAdminDateRange(cleanStr) {
     // The end is inclusive (parseAdminEndDate's header): a day with no time ends at 00:00 UTC the day after.
     const endDay = utcDay(r.end.date());
     const exact = r.end.isCertain('hour') || isIsoDay(String(r.text).split(/\s+(?:-|–|—|to)\s+/i).pop());
-    return { start: utcDay(r.start.date()), end: exact ? endDay : new Date(endDay.getTime() + DAY_MS), endTBD: false };
+    return { start: utcDay(r.start.date()), end: exact || boundary ? endDay : new Date(endDay.getTime() + DAY_MS), endTBD: false };
 }
 
 // True when the WHOLE string reads as a date or a date range, not merely contains one: chrono finds "November 17" inside "Part 2, November 17", which is a title, not a date.

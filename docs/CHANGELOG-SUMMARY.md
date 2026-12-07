@@ -12,6 +12,9 @@ The short version. For the full technical write-up, see [CHANGELOG.md](CHANGELOG
 
 ---
 
+## v3.26.0 — December 6, 2026
+- **Added (internal):** the bot now drafts the next season on its own each day before it starts, from news posts and the official season blog, for Harkirat to review before it goes live. Sale events get their own emoji on `/calendar` and `/today`.
+
 ## v3.25.0 — November 23, 2026
 - **Added:** the Epic Characters Series Armory (Dark Ritual's kind) on `/draw prices` and `/draw calculator`: 85 pulls for a character at 10 / 20 / 30 CP a pull. `d prices epic armory` shows it.
 

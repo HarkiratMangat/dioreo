@@ -38,13 +38,26 @@ check('a date on its own is the START in the draft box and the END in the live b
     assert.ok(draft.start instanceof Date && draft.start.getUTCDate() === 12, 'the draft reads it as the start');
     assert.strictEqual(draft.end, null); assert.strictEqual(draft.endTBD, true);
     const live = applyFields(cur, {}, 'bp', 'Battle Pass, November 12', 'Battle Pass', []);
-    assert.ok(live.end instanceof Date && live.end.getUTCDate() === 13, 'the live box reads it as the end, inclusive: Nov 12 runs through Nov 12');
+    // A season's end is the moment the next season starts (2026-12-06 17:41 EST, Harkirat): Nov 12 is Nov 12 00:00 UTC, unlike a calendar row's inclusive end.
+    assert.ok(live.end instanceof Date && live.end.toISOString().startsWith(`${live.end.getUTCFullYear()}-11-12T00:00`), 'the live box reads it as the end: the season ends at Nov 12 00:00 UTC');
     assert.strictEqual(live.start, null);
     const range = applyFields(cur, {}, 'bp', 'Battle Pass, November 12 - December 10', 'Battle Pass', [], { loneDate: 'start' });
     assert.ok(range.start && range.end, 'a range still sets both');
     const src = require('fs').readFileSync(require('path').join(__dirname, '../core/ops/season.js'), 'utf8');
     const at = src.indexOf("'season.setDraftTitlesDeadlines': {");
     assert.strictEqual((src.slice(at, src.indexOf("'season.", at + 10)).match(/loneDate: 'start'/g) || []).length, 3, 'all three draft lines read a lone date as the start');
+});
+
+check('an end sent with no TBD flag lands even when the stored season says TBD (2026-12-06 17:41 EST, Season 11 draft write)', () => {
+    const { applyFields } = require('../core/ops/season');
+    const cur = { title: 'Battle Pass', start: null, end: null, endTBD: true };
+    const out = applyFields(cur, { bpEnd: 'Jan 13, 2027' }, 'bp', undefined, 'Battle Pass', []);
+    assert.strictEqual(out.end && out.end.toISOString(), '2027-01-13T00:00:00.000Z', 'the end lands, as the boundary day');
+    assert.strictEqual(out.endTBD, false);
+    const stillTbd = applyFields(cur, { bpEnd: 'Jan 13, 2027', bpEndTBD: true }, 'bp', undefined, 'Battle Pass', []);
+    assert.strictEqual(stillTbd.end, null, 'a TBD sent in the same payload still wins');
+    const cal = require('../utils/adminParser').parseAdminEndDate('Jan 13, 2027');
+    assert.strictEqual(cal.toISOString(), '2027-01-14T00:00:00.000Z', 'a calendar end day stays inclusive');
 });
 
 check('setTitlesDeadlines accepts the literal word TBD without corrupting the date', () => {

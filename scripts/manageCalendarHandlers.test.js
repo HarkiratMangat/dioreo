@@ -20,6 +20,15 @@ const ev = (id, title, date, extra = {}) => ({ _id: id.repeat(24).slice(0, 24), 
         assert.strictEqual(h.state.changes.length, 1);
     });
 
+    await check('Add Event: "sale" in the Section box saves an event row that wears the sale emoji, and an Edit keeps it a sale (2026-12-06 21:05 EST)', async () => {
+        h.reset();
+        await cal.addCalendarEvent(h.modal('add_calendar', { title: '12 Days of Deals Sale', start_date: 'Dec 22 2026', end_date: 'Jan 2 2027', category: 'sale', double_cp: '' }));
+        const row = h.state.doc.calendar[0];
+        assert.strictEqual(row.category, 'event'); assert.strictEqual(row.isSale, true);
+        const box = require('../commands/manage').buildEditCalendarModal(row, String(row._id)).toJSON();
+        assert.strictEqual(box.components[3].components[0].value, 'sale', 'the Edit box shows it as a sale');
+    });
+
     // Set End Date on a live draw opens this pop-up, so the game's countdown must work in its end box, and only there (think pass, 2026-11-10).
     await check('Add Event: a countdown end snaps to midnight UTC; a countdown start is refused', async () => {
         h.reset();

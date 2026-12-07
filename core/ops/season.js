@@ -22,14 +22,15 @@ function applyLine(current, line, label, skipped, { loneDate = 'end' } = {}) {
     const result = { title: current.title, start: current.start, end: current.end, endTBD: current.endTBD };
     if (title) result.title = title;
     if (dateStr) {
-        const range = parseAdminDateRange(dateStr);
+        // A season's end is the moment the next one starts: a typed day is read as that day's 00:00 UTC (`boundary`, 2026-12-06 17:41 EST), unlike a calendar row's inclusive end.
+        const range = parseAdminDateRange(dateStr, { boundary: true });
         if (range) {
             Object.assign(result, range);
         } else if (dateStr.trim().toLowerCase() === 'tbd') {
             result.end = null; result.endTBD = true; result.start = null;
         } else {
             // A lone END may be the game's countdown; a lone START may not (parseAdminEndDate's header).
-            const parsed = loneDate === 'start' ? parseAdminDate(dateStr) : parseAdminEndDate(dateStr);
+            const parsed = loneDate === 'start' ? parseAdminDate(dateStr) : parseAdminEndDate(dateStr, undefined, { boundary: true });
             if (parsed && loneDate === 'start') { result.start = parsed; result.end = null; result.endTBD = true; }
             else if (parsed) { result.end = parsed; result.endTBD = false; result.start = null; }
             else skipped.push(label);
@@ -57,11 +58,13 @@ function applyFields(current, payload, prefix, line, label, skipped, opts = {}) 
     if (payload[tKey] !== undefined) out.title = String(payload[tKey]).trim() || current.title;
     // TBD is resolved BEFORE the date, because they contradict each other and the toggle is the more explicit statement: a form that submits both is saying "no date yet", not "this date, and also no date".
     if (payload[bKey] !== undefined) { out.endTBD = Boolean(payload[bKey]); if (out.endTBD) out.end = null; }
-    if (payload[eKey] !== undefined && !out.endTBD) {
+    // A stored TBD flag no longer swallows an end sent without the flag (2026-12-06 17:41 EST, found writing Season 11's draft: the BP end was dropped because the draft still had bpEndTBD true). Only a TBD sent IN this payload wins over an end.
+    const tbdSent = payload[bKey] !== undefined && Boolean(payload[bKey]);
+    if (payload[eKey] !== undefined && !tbdSent) {
         const raw = payload[eKey];
         if (!raw) { out.end = null; }
         else {
-            const parsed = parseAdminEndDate(String(raw));
+            const parsed = parseAdminEndDate(String(raw), undefined, { boundary: true });
             // An unparseable date is REPORTED, never silently kept as the old one -- that is the failure mode this whole comment is about.
             if (parsed) { out.end = parsed; out.endTBD = false; } else skipped.push(label);
         }
@@ -354,7 +357,7 @@ registerEntity('season', {
         preview: (op, live) => ({ before: { active: !!live.draft?.active }, after: { active: true } }),
         apply: async (op, { session }) => {
             const M = require('../../utils/newsTriage/draftMerge');
-            const before = await SeasonalData.findOne(DOC).select('draft calendar newDraws returningDraws').lean().session(session);
+            const before = await SeasonalData.findOne(DOC).select('draft calendar newDraws returningDraws currentSeasonTitle bpTitle bpStart bpEnd bpEndTBD rankTitle rankStart rankEnd rankEndTBD dmzTitle dmzStart dmzEnd dmzEndTBD').lean().session(session);
             const draft = JSON.parse(JSON.stringify(before?.draft || {}));
             let applied; let names;
             if (op.payload.reverse) {
@@ -372,7 +375,12 @@ registerEntity('season', {
                     const plan = M.planDraftChanges(draft, P.items || [], P.post || {}, { skipKinds: P.skipKinds });
                     changes = plan.changes; notes = plan.notes; needsBox = plan.needsBox.map(i => i.name);
                 }
-                if (op.payload.carry) changes = M.planCarryOver(draft, before || {}).changes;
+                // The daily carry-over also works out the season fields (draftMerge.js planSeasonFields, season-auto-draft 2026-12-06 19:33 EST): a running Ranked or DMZ season, the battle pass title, a pre-filled battle pass end. Planned on the draft the carried rows already went into, so the two never disagree.
+                if (op.payload.carry) {
+                    changes = M.planCarryOver(draft, before || {}).changes;
+                    const work = JSON.parse(JSON.stringify(draft)); M.applyDraftChanges(work, changes);
+                    changes = changes.concat(M.planSeasonFields(work, before || {}).changes);
+                }
                 const r = M.applyDraftChanges(draft, changes);
                 applied = { undo: r.undo, changes: r.applied, after: M.afterOf(draft), notes, needsBox };
                 names = r.applied.length ? `News triage drafted ${[...new Set(r.applied.map(c => c.name))].slice(0, 6).join(', ')}${r.applied.length > 6 ? '…' : ''}` : 'News triage: nothing new to draft';
@@ -383,7 +391,7 @@ registerEntity('season', {
                 'draft.currentSeasonTitle': draft.currentSeasonTitle || '', 'draft.bpStart': draft.bpStart || null,
             };
             // The battle pass, ranked and DMZ parts a season post can name (draftMerge.js); written only when present, so an op from before them leaves the fields alone.
-            for (const k of ['newsSeasonSet', 'bpTitle', 'rankTitle', 'dmzTitle', 'bpEnd', 'rankEnd', 'dmzEnd', 'rankStart', 'dmzStart', 'bpEndTBD', 'rankEndTBD', 'dmzEndTBD']) if (k in draft) $set[`draft.${k}`] = draft[k];
+            for (const k of ['newsSeasonSet', 'newsWritten', 'bpTitle', 'rankTitle', 'dmzTitle', 'bpEnd', 'rankEnd', 'dmzEnd', 'rankStart', 'dmzStart', 'bpEndTBD', 'rankEndTBD', 'dmzEndTBD']) if (k in draft) $set[`draft.${k}`] = draft[k];
             await SeasonalData.updateOne(DOC, { $set }, { session });
             return { ok: true, change: { action: 'edit', model: 'SeasonalData', target: 'draft (news)', summary: names }, applied };
         },

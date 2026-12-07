@@ -137,6 +137,8 @@ async function draftImages(items, post) {
     for (const it of draws) {
         // Only an OFFICIAL post's picture (2026-11-05 11:06 EST): a #leaks picture carries the leaker's watermark and would sit on /draws for a season.
         const own = official && draws.length === 1 && post.image && !it.catalogueTitle ? post.image : '';
+        // An exact name only (season-auto-draft, 2026-12-06 19:35 EST): the lookup by title used to go through resolveThumbnailsForDraws' loose match, which put Neon Paint's picture on Iron Saint, Halloween Series Armory's on Fallout Series Armory and Zodiacs Series Armory's on Holiday Draw in the Season 11 draft. Now the post's own official picture, else the draw index entry's picture when the post's name IS that entry (resolve.js catalogueExact), else none, and draftMerge.js stages the draw with the placeholder.
+        if (!own) { it.thumbnailUrl = it.catalogueExact && it.catalogueImage ? it.catalogueImage : ''; continue; }
         try {
             const { validDraws } = await require('../bulkMerge').resolveThumbnailsForDraws([{ title: it.catalogueTitle || it.name, thumbnailUrl: own, items: it.rewards || [] }]);
             it.thumbnailUrl = validDraws[0]?.thumbnailUrl || '';
@@ -192,11 +194,64 @@ async function carryOver(rest, { env = process.env, appId, now = new Date() } = 
         if (!res.ok) { console.error('News triage: carry-over failed:', res.error); return null; }
         const applied = res.results?.[0]?.applied || {};
         if (!(applied.changes || []).length) return { carried: 0 };
-        const key = `carry-${now.toISOString().slice(0, 10)}`;
+        // The change id in the key, as the official card's: a second carry on one day (it now also writes season fields) would collide with the first card and lose its Undo (the dev end-to-end, 2026-12-06 21:00 EST).
+        const key = `carry-${now.toISOString().slice(0, 10)}-${res.changeIds[0]}`;
         const doc = await storeCard({ sourceChannelId: 'carry-over', sourceMessageId: key, sourceName: 'Next Season Draft', jumpUrl: '', postedAt: now, cardChannelId: cfg.channel, items: [], draftChangeId: res.changeIds[0], draftLines: draftLines(applied.changes), draftNotes: [], expireAt: new Date(now.getTime() + CARD_DAYS * DAY_MS) });
         await postCardOrUndo(rest, cfg, doc, appId);
         return { carried: applied.changes.length };
     } catch (err) { console.error('News triage: carry-over failed:', err?.message || err); return null; }
+}
+
+// The official season calendar, once a day in the ten days before the next season starts (season-auto-draft, spec § 6): the season's blog and Reddit post, found from the links the watcher kept or by a search, read with Gemini's URL context, and merged into the draft as an official source. Two AI calls at most (a search only when no link came); both take a read slot and go through aiRead, so the cap, the pause and the alert apply. A card posts only when it wrote something, with Undo.
+async function officialCalendar(rest, { env = process.env, appId, now = new Date(), reader, finder } = {}) {
+    const cfg = config(env);
+    if (!cfg.channel || !cfg.autoDraft) return null;
+    const O = require('./official');
+    try {
+        const d = await require('../../models/SeasonalData').findOne({ docType: 'global' }).lean();
+        const draft = d?.draft || {};
+        if (!draft.bpStart) return null;
+        const start = new Date(draft.bpStart);
+        if (now < new Date(start - 10 * DAY_MS) || now > start) return null;
+        const season = O.seasonIn(draft.currentSeasonTitle);
+        if (!season) return { skipped: 'the draft has no season number yet' };
+        const BotControls = require('../../models/BotControls');
+        const bc = await BotControls.findById('global', { newsOfficialLinks: 1, newsOfficialReadDay: 1 }).lean();
+        const today = now.toISOString().slice(0, 10);
+        if (bc?.newsOfficialReadDay === today) return { skipped: 'already read today' };
+        const ctx = await loadContext(now);
+        const shape = text => ({ text, image: '', createdAt: now, channelName: 'official', channelId: 'official-web', id: `official-${season}` });
+        let links = (bc?.newsOfficialLinks || {})[season] || {};
+        if (!links.blog && !links.reddit) {
+            if (takeReadSlot(cfg)) return { skipped: 'no read slot' };
+            links = await aiRead(shape(`search Season ${season}`), ctx, (p, o) => (finder || O.searchLinks)(season, start.getUTCFullYear(), o));
+            if (links.blog || links.reddit) await BotControls.updateOne({ _id: 'global' }, { $set: { [`newsOfficialLinks.${season}`]: links } }, { upsert: true });
+        }
+        // No blog link from #leaks or the search: the blog's address is built from the draft's title and start (official.js blogCandidates), and URL context tells which one exists.
+        const blogs = links.blog ? [links.blog] : O.blogCandidates(draft.currentSeasonTitle, start);
+        if (!blogs.length && !links.reddit) { await BotControls.updateOne({ _id: 'global' }, { $set: { newsOfficialReadDay: today } }, { upsert: true }); return { skipped: 'official calendar not found yet' }; }
+        if (takeReadSlot(cfg)) return { skipped: 'no read slot' };
+        const read = await aiRead(shape([...blogs, links.reddit].filter(Boolean).join('\n')), ctx, (p, o) => (reader || O.readOfficial)([...blogs, links.reddit], o));
+        const foundBlog = (read.retrieved || []).find(u => O.BLOG.test(u));
+        if (foundBlog && !links.blog) { links.blog = foundBlog; await BotControls.updateOne({ _id: 'global' }, { $set: { [`newsOfficialLinks.${season}.blog`]: foundBlog } }, { upsert: true }); }
+        await BotControls.updateOne({ _id: 'global' }, { $set: { newsOfficialReadDay: today } }, { upsert: true });
+        // Written as official only when Activision's own blog page was read (commit security review, 2026-12-06 19:44 EST): the Reddit post is a second source for the dated list, never the only one.
+        if (!foundBlog) return { skipped: 'the official blog page was not read' };
+        const items = O.toItems(read, { bpStart: start });
+        const src = { id: `official-${season}`, channelId: 'official-web', official: true };
+        const kinds = await skipKinds();
+        const pre = require('./draftMerge').planDraftChanges(draft, items, src, { skipKinds: kinds });
+        state.stats.officialItems = items.length;
+        if (!pre.changes.length) return { drafted: 0, items: items.length };
+        const res = await commitDraft({ plan: { items, post: src, skipKinds: kinds } });
+        if (!res.ok) { console.error('News triage: the official calendar write failed:', res.error || JSON.stringify(res.failures || res.denied || [])); return null; }
+        const applied = res.results?.[0]?.applied || {};
+        if (!(applied.changes || []).length) return { drafted: 0, items: items.length };
+        // The change id in the key keeps a second write on one day (a rerun, a manual run) from colliding with the first card's key and losing its Undo (found on the dev bot, 2026-12-06 20:59 EST).
+        const doc = await storeCard({ sourceChannelId: 'official-calendar', sourceMessageId: `official-${season}-${today}-${res.changeIds[0]}`, sourceName: `Official Season ${season} calendar`, jumpUrl: links.blog || links.reddit || '', postedAt: now, cardChannelId: cfg.channel, items: [], draftChangeId: res.changeIds[0], draftLines: draftLines(applied.changes), draftNotes: (applied.notes || []).map(n => `${n.name}: ${n.why}`).slice(0, 20), expireAt: new Date(now.getTime() + CARD_DAYS * DAY_MS) });
+        await postCardOrUndo(rest, cfg, doc, appId);
+        return { drafted: applied.changes.length, items: items.length };
+    } catch (err) { console.error('News triage: the official calendar read failed:', err?.message || err); return null; }
 }
 
 // Stores a card record. One that cannot be stored after the draft was written would leave the change with no Undo in sight, so it alerts with the change id, as a refused send does (invariants pass, 2026-11-05 17:07 EST).
@@ -252,6 +307,8 @@ async function processPost(post, { rest, selfId, appId, force = false, env = pro
         const cfg = config(env);
         if (!force && !cfg.watch.has(post.channelId)) return { status: 'not watched' };
         if (selfId && post.authorId === selfId) return { status: 'own post' };
+        // A post carrying the season's official blog or Reddit link is remembered for the official calendar read (official.js), whatever else happens to the post.
+        require('./official').noteLinks(post.text).catch(() => {});
         const NewsCard = require('../../models/NewsCard');
         if (await NewsCard.exists({ sourceChannelId: post.channelId, sourceMessageId: post.id })) return { status: 'already carded' };
 
@@ -411,6 +468,15 @@ async function gatherBriefing(rest, cfg, now = new Date()) {
     const out = { stats: { ...state.stats }, since: state.statsSince, readiness: null, fixes: [], channels: [], unindexed: [] };
     let liveDoc = null;
     try { liveDoc = await require('../../models/SeasonalData').findOne({ docType: 'global' }).lean(); out.readiness = draftReadiness(liveDoc); } catch { /* no database */ }
+    // Whether the official calendar was found and read for the draft's season (official.js), for the season checklist (season-auto-draft, 2026-12-06 20:00 EST).
+    try {
+        if (out.readiness) {
+            const season = require('./official').seasonIn(liveDoc?.draft?.currentSeasonTitle);
+            const bc = await require('../../models/BotControls').findById('global', { newsOfficialLinks: 1, newsOfficialReadDay: 1 }).lean();
+            const links = (bc?.newsOfficialLinks || {})[season] || {};
+            out.readiness.official = { season, found: Boolean(links.blog || links.reddit), readDay: bc?.newsOfficialReadDay || '' };
+        }
+    } catch { /* no database */ }
     try {
         const NewsCard = require('../../models/NewsCard');
         // A dismissed card is left out (2026-11-07): Dismiss is his "not this one", unlike opening the box and cancelling. A wrong fix (the Sapphire Winter Draw card, read a day early) otherwise stayed in every briefing for a week after he dismissed it.
@@ -473,4 +539,4 @@ function msUntilNextDigest(now = new Date()) {
     return next - now;
 }
 
-module.exports = { loadReadCount, recheckEdited, config, enabled, toPost, processPost, enqueue, noteSourceChange, postSkippedList, msUntilNextDigest, redrawCard, loadContext, state, carryOver, draftLines, autoDraft, draftReadiness, gatherBriefing, promoteCheck, skipKinds, promoteDue, fixStillWrong, rereadEdited };
+module.exports = { officialCalendar, loadReadCount, recheckEdited, config, enabled, toPost, processPost, enqueue, noteSourceChange, postSkippedList, msUntilNextDigest, redrawCard, loadContext, state, carryOver, draftLines, autoDraft, draftReadiness, gatherBriefing, promoteCheck, skipKinds, promoteDue, fixStillWrong, rereadEdited };

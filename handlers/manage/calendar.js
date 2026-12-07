@@ -28,12 +28,15 @@ async function addCalendarEvent(interaction) {
     const isOngoing = !endDateStr;
     const endDate = isOngoing ? null : parseAdminEndDate(endDateStr);
     if (!isOngoing && !endDate) return await failWithRetry(interaction, `End date "${endDateStr}" wasn't understood -- nothing was saved.`);
-    const category = normalizeCalendarCategory(interaction.fields.getTextInputValue('category'), title);
+    // "sale" in the Section box is an event row that wears the sale emoji (2026-12-06 21:04 EST, so a sale he adds himself matches the ones news triage drafts).
+    const catText = interaction.fields.getTextInputValue('category') || '';
+    const isSale = /^\s*sale/i.test(catText);
+    const category = isSale ? 'event' : normalizeCalendarCategory(catText, title);
     // Lenient Y/N parse (added for /draw calculator's 2X detection) -- blank or anything not starting with "y" is No, matching the modal's own "blank = No" placeholder.
-    const isDoubleCP = /^y/i.test(interaction.fields.getTextInputValue('double_cp')?.trim() || '');
+    const isDoubleCP = /^y/i.test(optionalField(interaction, 'double_cp')?.trim() || '');
 
     const result = await commitSet(
-        [{ type: 'calendar.add', payload: { title, date: startDate, endDate, isOngoing, category, isDoubleCP } }],
+        [{ type: 'calendar.add', payload: { title, date: startDate, endDate, isOngoing, category, isDoubleCP, isSale } }],
         { actorId: interaction.user.id }
     );
     if (!result.ok) {
@@ -44,6 +47,9 @@ async function addCalendarEvent(interaction) {
     // Real Discord timestamps instead of plain toDateString() text -- renders in the viewer's own local time/format instead of a fixed string.
     return interaction.followUp({ flags: 32768 | 64, components: calendarPanel({ event: { _id: result.results[0].applied.elementId, title, date: startDate, endDate, isOngoing, category, isDoubleCP }, changeIds: result.changeIds }) });
 }
+
+// A pop-up field that may be absent (the draw end-date prompt leaves Double CP out, 2026-12-06 19:58 EST): discord.js throws on a missing field, so a missing one reads as null.
+function optionalField(interaction, id) { try { return interaction.fields.getTextInputValue(id); } catch { return null; } }
 
 // --- SAVE EDITED CALENDAR EVENT --- custom_id: edit_calendar_{id} `opts` (2026-11-07 21:06 EST, the rehauled calendar panel, handlers/manage/calendarPanel/): `{ customId }` names the event when the pop-up was re-id'd to the panel's own id. The panel defers its own answer first, so the defer below is skipped when it already happened. Existing callers pass nothing and behave as before.
 async function editCalendarEvent(interaction, opts = null) {
@@ -68,12 +74,16 @@ async function editCalendarEvent(interaction, opts = null) {
         if (!isOngoing && !parsedEnd) return await failWithRetry(interaction, `End date "${endDateStr}" wasn't understood -- nothing was saved.`);
 
         const title = interaction.fields.getTextInputValue('title').trim();
-        const category = normalizeCalendarCategory(interaction.fields.getTextInputValue('category'), title);
-        const isDoubleCP = /^y/i.test(interaction.fields.getTextInputValue('double_cp')?.trim() || '');
+        const catText = interaction.fields.getTextInputValue('category') || '';
+        const isSale = /^\s*sale/i.test(catText);
+        const category = isSale ? 'event' : normalizeCalendarCategory(catText, title);
+        // A box with no Double CP field (the draw end-date prompt) keeps the row's own flag.
+        const cpTyped = optionalField(interaction, 'double_cp');
+        const isDoubleCP = cpTyped === null ? Boolean(targetEvent.isDoubleCP) : /^y/i.test(cpTyped.trim());
 
         const result = await commitSet(
             [{ type: 'calendar.edit', target: { elementId: targetId },
-               payload: { title, date: parsedStart, endDate: parsedEnd, isOngoing, category, isDoubleCP } }],
+               payload: { title, date: parsedStart, endDate: parsedEnd, isOngoing, category, isDoubleCP, isSale } }],
             { actorId: interaction.user.id }
         );
         if (!result.ok) {

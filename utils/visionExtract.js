@@ -16,7 +16,8 @@ const PRICING_PER_1M_TOKENS = [
 function estimateVisionCostUsd(gcpLocation, usageMetadata, at = new Date()) {
     const period = PRICING_PER_1M_TOKENS.find(p => p.until === null || at < new Date(p.until));
     const rates = gcpLocation === 'global' ? period.global : period.regional;
-    const inputTokens = usageMetadata?.promptTokenCount || 0;
+    // The page text a tool fetched (URL context, Google Search) bills as input too, and Vertex reports it apart as toolUsePromptTokenCount (season-auto-draft, 2026-12-06 20:52 EST: one official read is ~17,800 such tokens, which the log left out, showing $0.009 for a read that costs about $0.023).
+    const inputTokens = (usageMetadata?.promptTokenCount || 0) + (usageMetadata?.toolUsePromptTokenCount || 0);
     // thoughtsTokenCount is reported separately from candidatesTokenCount and billed at the output rate. Before 2026-10-19 the log counted candidates only, so every earlier vision_call_cost line under-reports a thinking model's real cost.
     const outputTokens = (usageMetadata?.candidatesTokenCount || 0) + (usageMetadata?.thoughtsTokenCount || 0);
     // Cached input tokens (implicit or explicit caching) bill at 10% of the input rate, and a Flex PayGo request (trafficType ON_DEMAND_FLEX) at half of everything (2026-11-05 10:56 EST, Google's context-cache and Flex PayGo pages). Before this, a cached or flex read was logged at the full price.
@@ -182,11 +183,11 @@ function vertexTarget(locationOverride) {
     return { endpoint, gcpLocation, gcpModel };
 }
 
-// A text-and-image generateContent call that must answer JSON: parts in, the parsed object out. Timed as the 'vertex' dependency, its cost logged as vision_call_cost under `taskName`; throws on an HTTP error or a non-JSON answer. News-channel triage uses it (2026-11-04 20:06 EST); extractLoadoutFromImage keeps its own body, which also records the read. `timeoutMs` (2026-11-04 23:23 EST): a season calendar image is one read with twenty-odd rows, and the Season 9 calendar timed out at the 90 s default in the news backtest, losing the season's most important post. The cost options (2026-11-05 10:56 EST, Harkirat: "are you utilizing capabilities of the model to save money/tokens"): `flex` sends the request on Flex PayGo, half price for a request that can wait minutes, which needs the global endpoint; `thinkingLevel` ('low'|'medium'|'high', 3.8 Flash's default is medium) caps the thinking tokens that were 60-87% of a news read's output; `mediaResolution` ('low'|'medium'|'high') sets an image's tokens (280/560/1,120); `responseSchema` makes the answer schema-shaped. `withUsage` returns { parsed, usage }. Implicit caching needs a 6,144-token shared prefix on 3.8 Flash, which no news prompt reaches.
-async function vertexGenerate(parts, { taskName, timeoutMs = VERTEX_TIMEOUT_MS, flex = false, thinkingLevel, mediaResolution, responseSchema, withUsage = false } = {}) {
+// A text-and-image generateContent call that must answer JSON: parts in, the parsed object out. Timed as the 'vertex' dependency, its cost logged as vision_call_cost under `taskName`; throws on an HTTP error or a non-JSON answer. News-channel triage uses it (2026-11-04 20:06 EST); extractLoadoutFromImage keeps its own body, which also records the read. `timeoutMs` (2026-11-04 23:23 EST): a season calendar image is one read with twenty-odd rows, and the Season 9 calendar timed out at the 90 s default in the news backtest, losing the season's most important post. The cost options (2026-11-05 10:56 EST, Harkirat: "are you utilizing capabilities of the model to save money/tokens"): `flex` sends the request on Flex PayGo, half price for a request that can wait minutes, which needs the global endpoint; `thinkingLevel` ('low'|'medium'|'high', 3.8 Flash's default is medium) caps the thinking tokens that were 60-87% of a news read's output; `mediaResolution` ('low'|'medium'|'high') sets an image's tokens (280/560/1,120); `responseSchema` makes the answer schema-shaped. `withUsage` returns { parsed, usage }. Implicit caching needs a 6,144-token shared prefix on 3.8 Flash, which no news prompt reaches. `tools` (season-auto-draft, 2026-12-06 19:40 EST): Gemini's own tools, `[{ urlContext: {} }]` to read a web page or `[{ googleSearch: {} }]` to search. A request with tools cannot ask for a JSON mime type, so the answer is JSON in text (fences stripped), and every text part is joined. `withUsage` then also returns `meta`: the URL context retrieval statuses or the search's grounding.
+async function vertexGenerate(parts, { taskName, timeoutMs = VERTEX_TIMEOUT_MS, flex = false, thinkingLevel, mediaResolution, responseSchema, withUsage = false, tools } = {}) {
     const accessToken = await getGcpAccessToken();
     const { endpoint, gcpLocation, gcpModel } = vertexTarget(flex ? 'global' : undefined);
-    const generationConfig = { responseMimeType: 'application/json' };
+    const generationConfig = tools ? {} : { responseMimeType: 'application/json' };
     if (responseSchema) generationConfig.responseSchema = responseSchema;
     if (thinkingLevel) generationConfig.thinkingConfig = { thinkingLevel: String(thinkingLevel).toUpperCase() };
     if (mediaResolution) generationConfig.mediaResolution = `MEDIA_RESOLUTION_${String(mediaResolution).toUpperCase()}`;
@@ -194,7 +195,7 @@ async function vertexGenerate(parts, { taskName, timeoutMs = VERTEX_TIMEOUT_MS, 
     const res = await timeDependency('vertex', () => fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${accessToken}`, ...(flex ? { 'X-Vertex-AI-LLM-Shared-Request-Type': 'flex' } : {}) },
-        body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig }),
+        body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig, ...(tools ? { tools } : {}) }),
         signal: AbortSignal.timeout(timeoutMs),
     }));
     if (!res.ok) {
@@ -203,6 +204,15 @@ async function vertexGenerate(parts, { taskName, timeoutMs = VERTEX_TIMEOUT_MS, 
     }
     const data = await res.json();
     logVisionCallCost(taskName, gcpLocation, gcpModel, data?.usageMetadata);
+    if (tools) {
+        const text = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text).filter(Boolean).join('').replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, '').trim();
+        if (!text) throw new Error('Gemini response had no extractable text content');
+        let parsedT;
+        try { parsedT = JSON.parse(text); } catch { const m = text.match(/\{[\s\S]*\}/); try { parsedT = m ? JSON.parse(m[0]) : null; } catch { parsedT = null; } }
+        if (!parsedT) throw new Error(`Gemini response was not valid JSON: ${text.slice(0, 300)}`);
+        const meta = data?.candidates?.[0]?.urlContextMetadata || data?.candidates?.[0]?.groundingMetadata || null;
+        return withUsage ? { parsed: parsedT, usage: data?.usageMetadata || {}, location: gcpLocation, meta } : parsedT;
+    }
     if (data?.usageMetadata?.totalTokenCount) noteDep('vertex', 0, true, { tokens: data.usageMetadata.totalTokenCount, countsAsCall: false });
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!rawText) throw new Error('Gemini response had no extractable text content');
