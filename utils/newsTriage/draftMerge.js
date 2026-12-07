@@ -172,10 +172,13 @@ function planDraftChanges(draftIn, items, post, { newId, skipKinds = DEFAULT_SKI
             wanted.push({ list: item.drawType === 'returning' ? 'returningDraws' : 'newDraws', row: { title: item.name, date: item.start || null, items: (item.rewards || []).map(r => ({ tier: r.tier, name: r.name })), thumbnailUrl: item.thumbnailUrl || PLACEHOLDER.square, priceType: priceTypeOf(item) } });
         }
         // No end from the post is written All Season with `newsSource.noEnd` (the fresh review R1, 2026-11-05 20:14 EST): /manage's calendar box has no way to write a missing end, so a null end came back as "Invalid Date", and its save dropped the row from the draft without a word. The first post that gives an end replaces it, and the briefing and promote check list it until then.
-        wanted.push({ list: 'calendar', row: { title: item.name, date: item.start || null, endDate: item.end || null, category: CATEGORY[item.kind], isOngoing: !item.end, isDoubleCP: Boolean(item.doubleCP), isSale: Boolean(item.sale) } });
+        wanted.push({ list: 'calendar', row: { title: item.name, date: item.start || null, endDate: item.end || null, category: CATEGORY[item.kind], isOngoing: !item.end, isDoubleCP: Boolean(item.doubleCP), isSale: Boolean(item.sale) || (item.kind === 'event' && /\b(sales?|deals?)\s*$/i.test(String(item.name || ''))) } }); // a leaked "… Sale" / "… Deals" event is a sale too (2026-12-06 21:05 EST); an offer or bundle waits for the official calendar
 
         for (const w of wanted) {
-            const hit = found.find(f => (w.list === 'calendar') === (f.list === 'calendar'));
+            // When one name has several rows (an item in two windows), the row on this item's own start day is the one to update; with no such row, the first is left alone rather than moved onto another window's dates (2026-12-06 21:03 EST).
+            const same_ = found.filter(f => (w.list === 'calendar') === (f.list === 'calendar'));
+            const hit = same_.length > 1 ? (same_.find(f => f.row.date && item.start && day(f.row.date) === day(item.start)) || null) : same_[0];
+            if (!hit && same_.length > 1) { notes.push({ name: w.row.title, why: 'more than one row has this name and none starts that day, so none was changed' }); continue; }
             if (!hit) {
                 if (!item.windows && removedByHim(draft, w.list, w.row.title)) { notes.push({ name: w.row.title, why: 'you removed it from the draft, so it was not added again' }); continue; }
                 const row = { ...w.row, _id: makeId() };
