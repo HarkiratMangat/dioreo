@@ -21,6 +21,11 @@ function draftReadiness(d) {
         early: draft.bpStart ? calendar.filter(r => r.date && new Date(r.date) < new Date(new Date(draft.bpStart) - DAY_MS) && !(r.newsSource && r.newsSource.carried) && !(r.endDate && new Date(r.endDate) > new Date(draft.bpStart))).map(r => r.title) : [],
         noCalendar: draws.filter(x => !calendar.some(r => r.category === 'draw' && sq(r.title) === sq(x.title))).map(x => x.title),
         twice: [...new Set([...calendar.map(r => `${r.category}|${sq(r.title)}`), ...draws.map(x => `d|${sq(x.title)}`)].filter((k, i, a) => a.indexOf(k) !== i))].length,
+        // One item on two /calendar pages (2026-12-06 14:06 EST, his "thats something to flag then"): keyed `category|title`, the check above never saw Fallout Series Vault as a draw row and an event row. A Series Vault is a Series Armory.
+        crossPage: [...new Set(calendar.filter(r => calendar.some(x => x !== r && (x.category || 'event') !== (r.category || 'event') && sq(x.title.replace(/series vault/i, 'series armory')) === sq(r.title.replace(/series vault/i, 'series armory')))).map(r => r.title))],
+        // Draws staged with the "No image yet" placeholder, waiting for a picture (2026-12-06 14:29 EST).
+        pendingPicture: draws.filter(x => require('../placeholders').isPlaceholder(x.thumbnailUrl)).map(x => x.title),
+        noPriceType: draws.filter(x => !x.priceType).map(x => x.title),
         seamGap: draft.bpStart && d?.bpEnd && !d?.bpEndTBD && Math.abs(new Date(draft.bpStart) - new Date(d.bpEnd)) > DAY_MS / 2 ? `this season ends ${day(d.bpEnd)}, next starts ${day(draft.bpStart)}` : '',
         // Consumer audit (2026-11-05 17:18 EST): Promote to Live drops newsSource, so a row still on its placeholder date (a dateless item sits on the season start) reads on /calendar as starting on day one, with nothing left to say no post ever dated it.
         undated: [...calendar, ...draws].filter(r => r.newsSource && r.newsSource.dated === false).map(r => r.title),

@@ -137,6 +137,8 @@ async function draftImages(items, post) {
     for (const it of draws) {
         // Only an OFFICIAL post's picture (2026-11-05 11:06 EST): a #leaks picture carries the leaker's watermark and would sit on /draws for a season.
         const own = official && draws.length === 1 && post.image && !it.catalogueTitle ? post.image : '';
+        // An exact name only (season-auto-draft, 2026-12-06 19:35 EST): the lookup by title used to go through resolveThumbnailsForDraws' loose match, which put Neon Paint's picture on Iron Saint, Halloween Series Armory's on Fallout Series Armory and Zodiacs Series Armory's on Holiday Draw in the Season 11 draft. Now the post's own official picture, else the draw index entry's picture when the post's name IS that entry (resolve.js catalogueExact), else none, and draftMerge.js stages the draw with the placeholder.
+        if (!own) { it.thumbnailUrl = it.catalogueExact && it.catalogueImage ? it.catalogueImage : ''; continue; }
         try {
             const { validDraws } = await require('../bulkMerge').resolveThumbnailsForDraws([{ title: it.catalogueTitle || it.name, thumbnailUrl: own, items: it.rewards || [] }]);
             it.thumbnailUrl = validDraws[0]?.thumbnailUrl || '';

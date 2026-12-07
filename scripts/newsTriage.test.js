@@ -318,12 +318,14 @@ check('the handler owns news| and nothing else', async () => {
         M.undoDraftChanges(draft, undo);
         assert.strictEqual(JSON.stringify(draft), before, 'undo restores the draft exactly');
     });
-    check('auto-draft: a draw with no image keeps a card button; a dateless confirmed item takes a later real date', () => {
+    check('auto-draft: a draw with no image is staged with the placeholder (season-auto-draft, his 2026-12-06 14:29 EST rule); a dateless confirmed item takes a later real date', () => {
         const draft = { newDraws: [], returningDraws: [], calendar: [] };
         const noImg = { ...drop, thumbnailUrl: '', certainty: 'confirmed' };
         const plan = M.planDraftChanges(draft, [noImg], leak, { newId });
-        assert.strictEqual(plan.needsBox.length, 1);
-        assert.ok(!plan.changes.some(c => c.list === 'newDraws'), 'no image, no draw row');
+        assert.strictEqual(plan.needsBox.length, 0, 'no Add button: the draw is staged');
+        const drawAdd = plan.changes.find(c => c.list === 'newDraws');
+        assert.ok(drawAdd && require('../utils/placeholders').isPlaceholder(drawAdd.row.thumbnailUrl), 'no image: the draw row carries the placeholder');
+        assert.ok(plan.notes.some(n => /no picture yet/.test(n.why)), 'the card says it is waiting for a picture');
         const placeholder = { ...drop, certainty: 'confirmed', startText: '', start: D('2026-11-12') };
         const d2 = { newDraws: [], returningDraws: [], calendar: [] };
         M.applyDraftChanges(d2, M.planDraftChanges(d2, [placeholder], leak, { newId }).changes);
@@ -417,7 +419,31 @@ check('the handler owns news| and nothing else', async () => {
         const picked = M.planDraftChanges({ calendar: [] }, [item('Ford Table Tactics Offer'), item('Ghost Lucky Box')], { id: 'p', channelId: 'o', official: true }, { skipKinds: ['offers'] });
         assert.strictEqual(picked.changes.length, 1, 'with only offers off, the lucky box is drafted');
         assert.strictEqual(picked.changes[0].name, 'Ghost Lucky Box');
-        for (const n of ['MG42 Lucky Box', 'Live Laugh Boba Strongbox', 'Mythic Boost', 'Livestream Tournament', 'Ranked Festival', 'Challenge Store']) assert.ok(M.skippedKind(n), `default still skips ${n}`);
+        for (const n of ['MG42 Lucky Box', 'Live Laugh Boba Strongbox', 'Mythic Boost', 'Livestream Tournament', 'Ranked Festival', 'CoD:M Web Store Bundle', 'The Hunt (Season 10 2020) Battle Pass Vault', 'DMZ Supply Drop', 'Polar Recon', 'Verdansk Rush']) assert.ok(M.skippedKind(n), `default still skips ${n}`);
+        // season-auto-draft (2026-12-06 19:37 EST): only the web store is a store he skips, and a Secret Cache is drafted (his Season 11 draft lists the Mothership Secret Cache).
+        for (const n of ['Capylulu First Store Offer', 'Challenge Store', 'LW3-Tundra - Mothership Secret Cache', 'Ghost Loose Ends Bundle']) assert.ok(!M.skippedKind(n), `not skipped: ${n}`);
+    });
+    check('season-auto-draft: price types, one page per item, Vault = Armory, and a row he removed stays removed', () => {
+        const ev = (name, kind = 'event', extra = {}) => ({ where: 'draft', kind, change: 'new', name, start: D('2026-12-10'), startText: '12/10', end: D('2027-01-13'), certainty: 'confirmed', rewards: [], ...extra });
+        const post = { id: 'p', channelId: 'o', official: true };
+        assert.strictEqual(M.priceTypeOf({ name: 'Throttle Up Draw', rewards: [{ tier: 'legendary', name: 'Legendary Motorcycle' }] }), 'legendaryGunReactive', 'a vehicle draw prices like the Ford draws');
+        assert.strictEqual(M.priceTypeOf({ name: 'Iron Saint Draw', priceType: 'mythicGun' }), 'mythicGun', 'the draw index wins');
+        assert.strictEqual(M.priceTypeOf({ name: 'Iron Saint Draw' }), '', 'unknown stays empty, for him to set');
+        const d = { newDraws: [], returningDraws: [], calendar: [] };
+        M.applyDraftChanges(d, M.planDraftChanges(d, [ev('Fallout Series Vault', 'draw', { thumbnailUrl: 'https://res.cloudinary.com/x/draws/fallout-series-vault.jpg' })], post).changes);
+        const twice = M.planDraftChanges(d, [ev('Fallout Series Vault'), ev('Fallout Series Armory', 'draw')], post);
+        assert.ok(!twice.changes.some(c => c.type === 'add'), 'the same item as an event, or under its Armory name, adds nothing');
+        assert.ok(twice.notes.some(n => /already on the draw page/.test(n.why)), 'the second page is a note');
+        const cal = d.calendar.find(r => r.title === 'Fallout Series Vault');
+        d.calendar = d.calendar.filter(r => r !== cal);
+        const again = M.planDraftChanges(d, [ev('Fallout Series Vault', 'draw')], post);
+        assert.ok(!again.changes.some(c => c.type === 'add' && c.list === 'calendar'), 'a row he removed is not added again');
+        assert.ok(again.notes.some(n => /you removed it/.test(n.why)));
+        const p2 = { newDraws: [], returningDraws: [], calendar: [] };
+        M.applyDraftChanges(p2, M.planDraftChanges(p2, [ev('Grim Ending Draw', 'draw', { drawType: 'returning' })], post).changes);
+        assert.ok(require('../utils/placeholders').isPlaceholder(p2.returningDraws[0].thumbnailUrl), 'staged with the placeholder');
+        M.applyDraftChanges(p2, M.planDraftChanges(p2, [ev('Grim Ending Draw', 'draw', { drawType: 'returning', thumbnailUrl: 'https://res.cloudinary.com/x/draws/grim-ending-draw.jpg' })], post).changes);
+        assert.strictEqual(p2.returningDraws[0].thumbnailUrl, 'https://res.cloudinary.com/x/draws/grim-ending-draw.jpg', 'the real picture replaces the placeholder');
     });
     check('the briefing offers the never-drafted dropdown with his picks pre-selected', () => {
         const c = buildBriefing({ stats: {}, skipKinds: ['crates', 'offers'] });
@@ -643,7 +669,7 @@ check('the handler owns news| and nothing else', async () => {
     check('rule: a name decides a skip, a fix or a merge only when it is the same item', () => {
         const RB = bodies(srcOf('../utils/newsTriage/resolve.js'));
         assert.deepStrictEqual(Object.entries(RB).filter(([n, b]) => n !== 'sameName' && /\bsameName\(/.test(b)).map(([n]) => n), ['catalogueMatch'], 'only the draw index lookup matches loosely');
-        assert.ok(!/\bsameName\(/.test(P) && /const same = strictName/.test(srcOf('../utils/newsTriage/draftMerge.js')));
+        assert.ok(!/\bsameName\(/.test(P) && /const same = (strictName|\(a, b\) => strictName\(a, b\) \|\| strictName\(canon\(a\), canon\(b\)\));/.test(srcOf('../utils/newsTriage/draftMerge.js')));
         for (const [a, b] of [['Nuketown Halloween', 'Nuketown'], ['Halloween Sale', 'Halloween Series Armory'], ['Street Fighter Series Armory II', 'Street Fighter Series Armory'], ['Gunsmith Challenge 2', 'Gunsmith Challenge'], ['Battle Royale: Blackout', 'Blackout']]) assert.strictEqual(r.strictName(a, b), false, `${a} ~ ${b}`);
         for (const [a, b] of [['The Hunger Eternal Draw', 'Hunger Eternal'], ['Fangs Wars', 'Fang Wars'], ['Winter Festival', 'Winter Festival Event'], ['Halloween', 'Halloween Event']]) assert.strictEqual(r.strictName(a, b), true, `${a} ~ ${b}`);
         assert.strictEqual(r.sameName('Street Fighter Series Armory II', 'Street Fighter Series Armory'), false, 'a numeral is another draw in the index too');
