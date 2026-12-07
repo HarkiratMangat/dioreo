@@ -29,7 +29,9 @@ const KIND_GROUPS = {
 const DEFAULT_SKIP = ['crates', 'boosts', 'streams', 'festivals', 'stores', 'vaults'];
 // Items he leaves out by name (2026-12-06 19:11 EST, "leave"): Season 11's official list named them, undated. Matched strictly, never as a kind.
 const SKIP_NAMES = ['DMZ Supply Drop', 'Polar Recon', 'Verdansk Rush'];
-const skippedKind = (name, keys = DEFAULT_SKIP) => (keys || []).find(k => KIND_GROUPS[k] && KIND_GROUPS[k].re.test(String(name || ''))) || (SKIP_NAMES.some(n => strictName(n, name)) ? 'named' : null);
+// A named item still matches with a kind word after it ("Polar Recon Themed Event", the Season 11 replay, 2026-12-06 20:05 EST).
+const bare = s => String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+const skippedKind = (name, keys = DEFAULT_SKIP) => (keys || []).find(k => KIND_GROUPS[k] && KIND_GROUPS[k].re.test(String(name || ''))) || (SKIP_NAMES.some(n => strictName(n, name) || bare(name).startsWith(`${bare(n)} `)) ? 'named' : null);
 const SKIP_KIND = new RegExp(DEFAULT_SKIP.map(k => KIND_GROUPS[k].re.source).join('|'), 'i');
 const kindLabel = k => (k === 'named' ? 'an item you leave out' : `a kind you don't list (${KIND_GROUPS[k].label.toLowerCase()})`);
 const { PLACEHOLDER, isPlaceholder } = require('../placeholders');
@@ -45,7 +47,10 @@ const canon = s => String(s || '').replace(/\bseries vault\b/i, 'Series Armory')
 const same = (a, b) => strictName(a, b) || strictName(canon(a), canon(b));
 // Rows news triage wrote and he removed since are not drafted again (spec § What it never does, 2026-12-06 19:35 EST): `draft.newsWritten` lists every row it added; one listed and no longer in the draft was removed by him (a /manage delete or box edit).
 const group = list => (list === 'calendar' ? 'calendar' : 'draws');
-const removedByHim = (draft, list, name) => (draft.newsWritten || []).some(w => w.list === group(list) && same(w.title, name));
+// The written title must be the same name exactly (case, punctuation, Vault = Armory aside) and no longer be in the draft: strictName drops the kind word, so "you removed Capylulu Draw" blocked "Capylulu Event" (the Season 11 replay, 2026-12-06 20:04 EST).
+const exactName = t => canon(t).toLowerCase().replace(/[^a-z0-9]/g, '');
+const removedByHim = (draft, list, name) => (draft.newsWritten || []).some(w => w.list === group(list) && exactName(w.title) === exactName(name)
+    && !(group(list) === 'calendar' ? (draft.calendar || []) : DRAW_LISTS.flatMap(l => draft[l] || [])).some(r => exactName(r.title) === exactName(w.title)));
 // A vehicle draw is priced like the Ford collab draws (2026-12-06 14:00 EST, his rule: "give the price type that the ford collab draws got").
 const VEHICLE = /\b(motorcycles?|motorbikes?|bikes?|vehicles?|cars?|atvs?)\b/i;
 function priceTypeOf(item) {
@@ -145,8 +150,19 @@ function planDraftChanges(draftIn, items, post, { newId, skipKinds = DEFAULT_SKI
         if (!item.startText && rank === RANK.expected) { notes.push({ name: item.name, why: 'leaked with no date: held until a post dates or confirms it' }); return; }
 
         // One item, one /calendar page (2026-12-06 14:06 EST, his "thats something to flag then"): Season 11 had Fallout Series Vault, Capylulu Table Tactics and Ghost Loose Ends Bundle each as a draw row AND an event row. The page it is already on wins; this one is a note.
-        const elsewhere = (draft.calendar || []).find(r => same(r.title, item.name) && (r.category || 'event') !== CATEGORY[item.kind]);
-        if (elsewhere) { notes.push({ name: item.name, why: `already on the ${elsewhere.category || 'event'} page as "${elsewhere.title}", so it was not added to a second page` }); return; }
+        // Across pages the names must be the SAME (case, punctuation and Vault = Armory aside), never strictName's "same item": that one drops the kind word, so "Capylulu Event" matched "Capylulu Draw" and "Holiday Lucky Draw" matched "Holiday Series Armory" (the Season 11 replay, 2026-12-06 20:03 EST). And a better source moves a row news triage wrote from a weaker one: an official calendar that lists Ghost Loose Ends Bundle as a sale takes it off the draw page a leak put it on.
+        const exactKey = exactName;
+        const elsewhere = (draft.calendar || []).find(r => exactKey(r.title) === exactKey(item.name) && (r.category || 'event') !== CATEGORY[item.kind]);
+        if (elsewhere) {
+            const ours = elsewhere.newsSource && sig(elsewhere) === elsewhere.newsSource.sig && !elsewhere.newsSource.carried;
+            // The official season calendar (official.js, channel 'official-web') decides an item's page over a single official post: Season 11's #official-codm-news post filed Ghost Loose Ends Bundle as a draw, the calendar lists it as a sale (the replay, 2026-12-06 20:06 EST).
+            const calendarWins = post.channelId === 'official-web' && elsewhere.newsSource?.channelId !== 'official-web';
+            if (!(ours && (rank > (elsewhere.newsSource.rank || 0) || calendarWins))) { notes.push({ name: item.name, why: `already on the ${elsewhere.category || 'event'} page as "${elsewhere.title}", so it was not added to a second page` }); return; }
+            const moved = [{ type: 'remove', list: 'calendar', id: String(elsewhere._id), name: elsewhere.title }];
+            if ((elsewhere.category || 'event') === 'draw') for (const list of DRAW_LISTS) for (const x of draft[list] || []) if (x.newsSource && sig(x) === x.newsSource.sig && exactKey(x.title) === exactKey(elsewhere.title)) moved.push({ type: 'remove', list, id: String(x._id), name: x.title });
+            changes.push(...moved); applyDraftChanges(draft, moved);
+            notes.push({ name: item.name, why: `moved to the ${CATEGORY[item.kind]} page, where the better source lists it` });
+        }
 
         const wanted = [];
         // A draw with no picture is still a draw (2026-12-06 14:29 EST, his rule: "these should be more like 'pending image' or pending catalogue, not sitting removed"): it is staged on /draws with the "No image yet" placeholder (his Season 10 precedent, 2026-11-09 15:01 EST), and the briefing lists it as waiting for a picture. Before, only its calendar row was drafted and 14 Season 11 draws sat calendar-only.

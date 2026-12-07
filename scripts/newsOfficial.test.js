@@ -64,4 +64,10 @@ t('Double CP is read off the official wording, sales are flagged rows, and the d
     const ready = require('../utils/emojiReady');
     assert.ok(!ready('<a:Sale:0>') && ready('<a:2xCP:1568447712368525312>'), 'a stand-in emoji id is never drawn');
 });
+t('a season title is never an item, and a named skip matches with a kind word after it', () => {
+    const items = O.toItems({ calendar: [], undated: [{ name: 'Season 10 — The Hunt', kind: 'sale' }, { name: 'Polar Recon Themed Event', kind: 'event' }] }, { bpStart: D('2026-12-10') });
+    assert.deepStrictEqual(items.map(i => i.name), ['Polar Recon Themed Event']);
+    assert.strictEqual(M.skippedKind('Polar Recon Themed Event'), 'named');
+    assert.strictEqual(M.skippedKind('Polar Recontest Event'), null, 'only the whole name');
+});
 console.log(`newsOfficial: ${n} passed`);

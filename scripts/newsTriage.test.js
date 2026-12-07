@@ -434,6 +434,15 @@ check('the handler owns news| and nothing else', async () => {
         const twice = M.planDraftChanges(d, [ev('Fallout Series Vault'), ev('Fallout Series Armory', 'draw')], post);
         assert.ok(!twice.changes.some(c => c.type === 'add'), 'the same item as an event, or under its Armory name, adds nothing');
         assert.ok(twice.notes.some(n => /already on the draw page/.test(n.why)), 'the second page is a note');
+        const kinds = { newDraws: [], returningDraws: [], calendar: [] };
+        M.applyDraftChanges(kinds, M.planDraftChanges(kinds, [ev('Capylulu Draw', 'draw')], { id: 'l', channelId: 'leaks', official: false }).changes);
+        M.applyDraftChanges(kinds, M.planDraftChanges(kinds, [ev('Capylulu Event')], post).changes);
+        assert.ok(kinds.calendar.some(r => r.title === 'Capylulu Event'), 'an event is not "the same item" as a draw of the same collab (2026-12-06 20:03 EST)');
+        const lk = { newDraws: [], returningDraws: [], calendar: [] };
+        M.applyDraftChanges(lk, M.planDraftChanges(lk, [ev('Ghost Loose Ends Bundle', 'draw')], { id: 'l', channelId: 'leaks', official: false }).changes);
+        M.applyDraftChanges(lk, M.planDraftChanges(lk, [ev('Ghost Loose Ends Bundle', 'event', { sale: true })], post).changes);
+        assert.deepStrictEqual(lk.calendar.map(r => r.category), ['event'], 'the official source moves a leak-written row to its page');
+        assert.strictEqual(lk.newDraws.length, 0, 'and takes its draw row with it');
         const cal = d.calendar.find(r => r.title === 'Fallout Series Vault');
         d.calendar = d.calendar.filter(r => r !== cal);
         const again = M.planDraftChanges(d, [ev('Fallout Series Vault', 'draw')], post);

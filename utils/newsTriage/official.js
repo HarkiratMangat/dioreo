@@ -56,8 +56,9 @@ async function readOfficial(urls, { onUsage } = {}) {
         '{"calendar":[{"name":"","start":"M/D","end":"M/D or season or null","kind":"draw|event|mode|sale","returning":false}],"undated":[{"name":"","kind":"draw|event|mode|sale","returning":false}]}',
         '- start and end exactly as the page lists them (M/D); "season" when it runs all season; null when no end is given.',
         '- an item that runs in two separate windows is two rows, one per window.',
-        '- an event\'s chapters, weeks or parts that have their own start dates are their own rows (name them "<event> Chapter N"), as well as the event itself.',
-        '- a lucky draw, series armory, mythic drop or crate reward draw is "draw"; a playlist or game mode is "mode"; a sale, deal, discount, bundle or store offer is "sale"; anything else is "event". "returning" is true for a returning offer or a rerun.',
+        '- an event\'s chapters, weeks or parts that have their own start dates are their own rows, under the chapter\'s own title as the page writes it ("Wasteland 141: Chapter 1 – Into the Wasteland"), as well as the event itself.',
+        '- keep what an item IS in its name: a Battle Pass Vault stays "<name> Battle Pass Vault", a strongbox or crate keeps that word. A returning Battle Pass is never named as a season ("Season 10 — The Hunt").',
+        '- a lucky draw, series armory, mythic drop or crate reward draw is "draw"; a playlist or game mode is "mode"; a sale, deal, discount, bundle, store offer or Table Tactics offer is "sale"; anything else is "event". "returning" is true for a returning offer or a rerun.',
         '- items the pages name with no date go in "undated".',
         NAME_RULE,
         '- Never invent an item or a date that is not on the pages.',
@@ -88,12 +89,14 @@ function toItems(read, { bpStart }) {
     // The pages are third-party text, so names are cleaned as a post's are (mentions, links, markdown; 120 characters) and the list is capped (commit security review, 2026-12-06 19:44 EST).
     const { cleanName } = require('./model');
     const base = r => ({ where: 'draft', change: r.returning ? 'returning' : 'new', name: cleanName(r.name), rewards: [], certainty: 'confirmed', drawType: r.returning ? 'returning' : 'new', kind: KIND[r.kind] || 'event', sale: r.kind === 'sale', official: true, doubleCP: DOUBLE_CP.test(String(r.name || '')) });
-    for (const r of (read?.calendar || []).slice(0, MAX_ITEMS)) {
+    // A season title is never a calendar item (the Season 11 replay, 2026-12-06 20:05 EST: three returning Battle Pass Vaults came back named "Season 10 — The Hunt" and escaped the vault skip).
+    const notSeason = r => r && !/^season\s+\d+\s+[—-]/i.test(String(r.name || ''));
+    for (const r of (read?.calendar || []).filter(notSeason).slice(0, MAX_ITEMS)) {
         const start = readMD(r.start, bpStart); if (!r.name || !start) continue;
         const endDay = /^\s*season\s*$/i.test(String(r.end || '')) ? null : readMD(r.end, bpStart);
         items.push({ ...base(r), start, startText: String(r.start), end: endDay ? new Date(endDay.getTime() + DAY_MS) : null, endText: r.end ? String(r.end) : '' });
     }
-    for (const r of (read?.undated || []).slice(0, MAX_ITEMS)) { if (r && r.name) items.push({ ...base(r), start: new Date(bpStart), startText: '', end: null, endText: '' }); }
+    for (const r of (read?.undated || []).filter(notSeason).slice(0, MAX_ITEMS)) { if (r && r.name) items.push({ ...base(r), start: new Date(bpStart), startText: '', end: null, endText: '' }); }
     // One name in two separate windows is two rows (Season 11's 10v10 Shipment ran 12/10-12/16 and 12/31-1/6, and the first reads kept only one): each dated row of a repeated name carries `windows`, which draftMerge.js uses to match rows by their start day instead of merging them.
     const count = {};
     for (const it of items) if (it.startText) count[it.name.toLowerCase()] = (count[it.name.toLowerCase()] || 0) + 1;
