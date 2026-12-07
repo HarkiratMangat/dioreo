@@ -239,7 +239,14 @@ function planSeasonFields(draft, live) {
     if (!draft.bpEnd && parts.rank === 'carries' && rankEnd) { put('bpEnd', new Date(rankEnd), { prefill: 'rankEnd' }); set.bpEndTBD = false; }
     if (!Object.keys(set).length) return { changes: [], notes: [], parts };
     set.newsSeasonSet = ns;
-    return { changes: [{ type: 'season', set, name: 'season fields' }], notes: [], parts };
+    // The carry-over card shows this name as its Season line (pipeline.js draftLines), so it says what changed rather than "season fields".
+    const day = d => new Date(d).toISOString().slice(0, 10);
+    const said = [];
+    const carried = ['rank', 'dmz'].filter(k => set[`${k}Title`]).map(k => set[`${k}Title`]);
+    if (carried.length) said.push(`${carried.join(' and ')} carried over`);
+    if (set.bpTitle) said.push(`battle pass title "${set.bpTitle}"`);
+    if (set.bpEnd) said.push(`battle pass end ${day(set.bpEnd)} pre-filled from the Ranked end, confirm it in-game`);
+    return { changes: [{ type: 'season', set, name: said.join(' · ') || 'season fields' }], notes: [], parts };
 }
 
 // Applies changes to a plain draft object (mutated) and returns what undoes them. Each update and remove re-checks the row is still what news triage wrote, so a change planned a moment ago cannot overwrite an edit he made since.

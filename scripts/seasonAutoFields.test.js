@@ -15,6 +15,7 @@ t('Season 11: Ranked and DMZ carry, BP title derived, BP end pre-filled from the
     assert.strictEqual(d.bpTitle, 'Season 11: Winter Wasteland');
     assert.strictEqual(d.bpEnd.toISOString(), '2027-01-13T00:00:00.000Z'); assert.strictEqual(d.bpEndTBD, false);
     assert.strictEqual(d.newsSeasonSet.bpEnd.prefill, 'rankEnd'); assert.strictEqual(d.newsSeasonSet.bpEnd.rank, 0);
+    assert.match(r.changes[0].name, /Ranked Series 4 and DMZ Season 2 carried over .*2027-01-13 pre-filled/);
 });
 t('a value he typed is never replaced', () => {
     const d = { ...s11(), rankTitle: 'Ranked Series 5', bpTitle: 'My BP', bpEnd: D('2027-01-20') };
