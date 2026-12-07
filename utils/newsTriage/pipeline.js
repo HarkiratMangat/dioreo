@@ -226,12 +226,16 @@ async function officialCalendar(rest, { env = process.env, appId, now = new Date
             links = await aiRead(shape(`search Season ${season}`), ctx, (p, o) => (finder || O.searchLinks)(season, start.getUTCFullYear(), o));
             if (links.blog || links.reddit) await BotControls.updateOne({ _id: 'global' }, { $set: { [`newsOfficialLinks.${season}`]: links } }, { upsert: true });
         }
-        if (!links.blog && !links.reddit) { await BotControls.updateOne({ _id: 'global' }, { $set: { newsOfficialReadDay: today } }, { upsert: true }); return { skipped: 'official calendar not found yet' }; }
+        // No blog link from #leaks or the search: the blog's address is built from the draft's title and start (official.js blogCandidates), and URL context tells which one exists.
+        const blogs = links.blog ? [links.blog] : O.blogCandidates(draft.currentSeasonTitle, start);
+        if (!blogs.length && !links.reddit) { await BotControls.updateOne({ _id: 'global' }, { $set: { newsOfficialReadDay: today } }, { upsert: true }); return { skipped: 'official calendar not found yet' }; }
         if (takeReadSlot(cfg)) return { skipped: 'no read slot' };
-        const read = await aiRead(shape([links.blog, links.reddit].filter(Boolean).join('\n')), ctx, (p, o) => (reader || O.readOfficial)([links.blog, links.reddit], o));
+        const read = await aiRead(shape([...blogs, links.reddit].filter(Boolean).join('\n')), ctx, (p, o) => (reader || O.readOfficial)([...blogs, links.reddit], o));
+        const foundBlog = (read.retrieved || []).find(u => O.BLOG.test(u));
+        if (foundBlog && !links.blog) { links.blog = foundBlog; await BotControls.updateOne({ _id: 'global' }, { $set: { [`newsOfficialLinks.${season}.blog`]: foundBlog } }, { upsert: true }); }
         await BotControls.updateOne({ _id: 'global' }, { $set: { newsOfficialReadDay: today } }, { upsert: true });
         // Written as official only when Activision's own blog page was read (commit security review, 2026-12-06 19:44 EST): the Reddit post is a second source for the dated list, never the only one.
-        if (!links.blog || !(read.retrieved || []).some(u => O.BLOG.test(u))) return { skipped: 'the official blog page was not read' };
+        if (!foundBlog) return { skipped: 'the official blog page was not read' };
         const items = O.toItems(read, { bpStart: start });
         const src = { id: `official-${season}`, channelId: 'official-web', official: true };
         const kinds = await skipKinds();
@@ -242,7 +246,7 @@ async function officialCalendar(rest, { env = process.env, appId, now = new Date
         if (!res.ok) { console.error('News triage: the official calendar write failed:', res.error || JSON.stringify(res.failures || res.denied || [])); return null; }
         const applied = res.results?.[0]?.applied || {};
         if (!(applied.changes || []).length) return { drafted: 0, items: items.length };
-        const doc = await storeCard({ sourceChannelId: 'official-calendar', sourceMessageId: `official-${season}-${today}`, sourceName: `Official Season ${season} calendar`, jumpUrl: links.blog || links.reddit || '', postedAt: now, cardChannelId: cfg.channel, items: [], draftChangeId: res.changeIds[0], draftLines: draftLines(applied.changes), draftNotes: (applied.notes || []).map(n => `${n.name}: ${n.why}`).slice(0, 20), expireAt: new Date(now.getTime() + CARD_DAYS * DAY_MS) });
+        const doc = await storeCard({ sourceChannelId: 'official-calendar', sourceMessageId: `official-${season}-${today}-${res.changeIds[0]}`, // the change id keeps a second write on one day (a rerun, a manual run) from colliding with the first card's key and losing its Undo (found on the dev bot, 2026-12-06 20:59 EST) sourceName: `Official Season ${season} calendar`, jumpUrl: links.blog || links.reddit || '', postedAt: now, cardChannelId: cfg.channel, items: [], draftChangeId: res.changeIds[0], draftLines: draftLines(applied.changes), draftNotes: (applied.notes || []).map(n => `${n.name}: ${n.why}`).slice(0, 20), expireAt: new Date(now.getTime() + CARD_DAYS * DAY_MS) });
         await postCardOrUndo(rest, cfg, doc, appId);
         return { drafted: applied.changes.length, items: items.length };
     } catch (err) { console.error('News triage: the official calendar read failed:', err?.message || err); return null; }

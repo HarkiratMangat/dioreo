@@ -32,6 +32,15 @@ async function noteLinks(text) {
     return found;
 }
 
+// The blog's address follows a fixed shape, callofduty.com/blog/<year>/<month>/call-of-duty-mobile-season-<n>-<title>, so it can be built from the draft's own title and start (2026-12-06 20:58 EST, his "sometimes they're not in the channel, then what?"): the month of the season start and the month before (Season 11's post went up Dec 3 for a Dec 10 start). URL context reports which address it could read, and a wrong guess is simply not retrieved (tested: the November address failed, the December one was read), so a guess can never be written as official.
+function blogCandidates(seasonTitle, bpStart) {
+    const m = String(seasonTitle || '').match(/season\s+(\d{1,2})\s*[—:-]\s*(.+)$/i);
+    if (!m || !bpStart) return [];
+    const slug = `call-of-duty-mobile-season-${m[1]}-${m[2].toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
+    const s = new Date(bpStart); const months = [new Date(Date.UTC(s.getUTCFullYear(), s.getUTCMonth(), 1)), new Date(Date.UTC(s.getUTCFullYear(), s.getUTCMonth() - 1, 1))];
+    return months.map(d => `https://www.callofduty.com/blog/${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${slug}`);
+}
+
 const validFor = (season, url, re) => { const m = String(url || '').match(re); return m && (re === BLOG ? Number(m[1]) === season : seasonIn(m[1]) === season) ? m[0] : ''; };
 
 // Gemini's Google Search, for a season whose links never came through #leaks. Every URL it returns is checked against the patterns above (and the blog's season number), so a wrong page is dropped rather than read.
@@ -103,4 +112,4 @@ function toItems(read, { bpStart }) {
     return items;
 }
 
-module.exports = { linksIn, noteLinks, searchLinks, readOfficial, toItems, readMD, seasonIn, BLOG, REDDIT };
+module.exports = { blogCandidates, linksIn, noteLinks, searchLinks, readOfficial, toItems, readMD, seasonIn, BLOG, REDDIT };

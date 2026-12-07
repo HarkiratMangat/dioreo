@@ -80,4 +80,13 @@ t('a Draw and a Series Armory are never one item; a vehicle draw from the offici
     assert.ok(d.newDraws.some(r => r.title === 'Holiday Draw'));
     assert.strictEqual(d.newDraws.find(r => r.title === 'Throttle Up Draw').priceType, 'legendaryGunReactive');
 });
+t('the blog address is built from the season title and start: that month and the one before', () => {
+    assert.deepStrictEqual(O.blogCandidates('Season 11 — Winter Wasteland', D('2026-12-10')), [
+        'https://www.callofduty.com/blog/2026/12/call-of-duty-mobile-season-11-winter-wasteland',
+        'https://www.callofduty.com/blog/2026/11/call-of-duty-mobile-season-11-winter-wasteland',
+    ]);
+    assert.strictEqual(O.blogCandidates('Season 10 — 7th Anniversary', D('2026-11-12'))[0], 'https://www.callofduty.com/blog/2026/11/call-of-duty-mobile-season-10-7th-anniversary', 'the real Season 10 address');
+    assert.ok(O.blogCandidates('Season 1 — New Year', D('2027-01-14'))[1].includes('/2026/12/'), 'January looks back into December');
+    assert.deepStrictEqual(O.blogCandidates('', D('2026-12-10')), []);
+});
 console.log(`newsOfficial: ${n} passed`);
