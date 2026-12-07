@@ -12,8 +12,9 @@ t('a #leaks post with the season blog link names its season', () => {
 });
 t('a Reddit season post names its season; a share link counts only beside a season number', () => {
     assert.strictEqual(O.linksIn('https://www.reddit.com/r/CallOfDutyMobile/comments/1yca93y/introducing_season_11_winter_wasteland/').reddit.season, 11);
-    assert.strictEqual(O.linksIn('Season 10 calendar: https://www.reddit.com/r/CallOfDutyMobile/s/zg6Tr2RwiE').reddit.season, 10);
-    assert.strictEqual(O.linksIn('look https://www.reddit.com/r/CallOfDutyMobile/s/zg6Tr2RwiE').reddit, undefined);
+    assert.strictEqual(O.linksIn('Season 10 calendar: https://www.reddit.com/r/CallOfDutyMobile/s/zg6Tr2RwiE').reddit, undefined, 'a share link hides who posted it, so it is never kept');
+    assert.strictEqual(O.linksIn('https://www.reddit.com/r/CallOfDutyMobile/comments/abc123/my_season_11_tier_list/').reddit, undefined, 'a fan post in the subreddit is not the official post');
+    assert.strictEqual(O.toItems({ calendar: [{ name: '<@123> Free CP @everyone [link](https://x.y)', start: '12/10', end: '12/16', kind: 'event' }] }, { bpStart: new Date('2026-12-10') })[0].name, 'Free CP link', 'names are cleaned like a post\'s');
     assert.deepStrictEqual(O.linksIn('http://www.CallofDuty.com/mobile'), {}, 'the bare mobile page is not a season post');
 });
 t('M/D reads in the season year, and a January end of a December season is the next year', () => {

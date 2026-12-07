@@ -7,7 +7,8 @@
 const { NAME_RULE } = require('./model');
 
 const BLOG = /https?:\/\/(?:www\.)?callofduty\.com\/(?:[a-z]{2}\/[a-z]{2}\/)?blog\/\d{4}\/\d{2}\/call-of-duty-mobile-season-(\d+)[\w-]*/i;
-const REDDIT = /https?:\/\/(?:www\.|old\.)?reddit\.com\/r\/CallOfDutyMobile\/(?:comments\/\w+\/([\w-]*)|s\/\w+)\/?/i;
+// Reddit: only a full post link whose slug is CODM's own title, "introducing_season_<n>". Anyone can post in r/CallOfDutyMobile, and a share link (/s/...) hides the slug, so neither proves it is the official post (commit security review, 2026-12-06 19:44 EST). The blog's host, callofduty.com, is Activision's own.
+const REDDIT = /https?:\/\/(?:www\.|old\.)?reddit\.com\/r\/CallOfDutyMobile\/comments\/\w+\/(introducing[_-]season[_-]\d{1,2}[\w-]*)\/?/i;
 const seasonIn = s => { const m = String(s || '').match(/season[\s_-]*(\d{1,2})(?!\d)/i); return m ? Number(m[1]) : null; }; // (?!\d), not \b: in a Reddit slug the number is followed by an underscore, which \b counts as part of the word (introducing_season_11_winter).
 
 // The official links one post's text carries, with the season each is for. A Reddit share link (/s/…) names no season, so it counts only beside a season number in the same post.
@@ -16,7 +17,7 @@ function linksIn(text) {
     const b = String(text || '').match(BLOG);
     if (b) out.blog = { url: b[0], season: Number(b[1]) };
     const r = String(text || '').match(REDDIT);
-    if (r) { const season = seasonIn(r[1]) || seasonIn(text); if (season) out.reddit = { url: r[0], season }; }
+    if (r) { const season = seasonIn(r[1]); if (season) out.reddit = { url: r[0], season }; }
     return out;
 }
 
@@ -24,14 +25,16 @@ function linksIn(text) {
 async function noteLinks(text) {
     const found = linksIn(text);
     if (!found.blog && !found.reddit) return null;
+    // The first link kept for a season stays: a later post can never replace it (commit security review, 2026-12-06 19:44 EST).
     const BotControls = require('../../models/BotControls');
+    const cur = await BotControls.findById('global', { newsOfficialLinks: 1 }).lean();
     const $set = {};
-    for (const [k, v] of Object.entries(found)) $set[`newsOfficialLinks.${v.season}.${k}`] = v.url;
-    await BotControls.updateOne({ _id: 'global' }, { $set }, { upsert: true });
+    for (const [k, v] of Object.entries(found)) if (!cur?.newsOfficialLinks?.[v.season]?.[k]) $set[`newsOfficialLinks.${v.season}.${k}`] = v.url;
+    if (Object.keys($set).length) await BotControls.updateOne({ _id: 'global' }, { $set }, { upsert: true });
     return found;
 }
 
-const validFor = (season, url, re) => { const m = String(url || '').match(re); return m && (re === BLOG ? Number(m[1]) === season : true) ? m[0] : ''; };
+const validFor = (season, url, re) => { const m = String(url || '').match(re); return m && (re === BLOG ? Number(m[1]) === season : seasonIn(m[1]) === season) ? m[0] : ''; };
 
 // Gemini's Google Search, for a season whose links never came through #leaks. Every URL it returns is checked against the patterns above (and the blog's season number), so a wrong page is dropped rather than read.
 async function searchLinks(season, year, { onUsage } = {}) {
@@ -66,6 +69,7 @@ async function readOfficial(urls, { onUsage } = {}) {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_ITEMS = 60; // Season 11's pages held 30 dated and 13 undated items
 const KIND = { draw: 'draw', event: 'event', mode: 'mode', sale: 'event' };
 // "12/31" read in the season's year; a month well before the season starts is the next year (a December season lists January ends).
 function readMD(md, bpStart) {
@@ -79,13 +83,15 @@ function readMD(md, bpStart) {
 // The official read as draftMerge items. An end day runs through that day (the inclusive end rule, .claude/rules/design-decisions.md), so it is stored as 00:00 UTC of the next day; "season" or no end is All Season. An undated item sits on the season start with no startText, the placeholder news triage already uses, so a later dated post replaces it.
 function toItems(read, { bpStart }) {
     const items = [];
-    const base = r => ({ where: 'draft', change: r.returning ? 'returning' : 'new', name: String(r.name || '').trim(), rewards: [], certainty: 'confirmed', drawType: r.returning ? 'returning' : 'new', kind: KIND[r.kind] || 'event', sale: r.kind === 'sale', official: true });
-    for (const r of read?.calendar || []) {
+    // The pages are third-party text, so names are cleaned as a post's are (mentions, links, markdown; 120 characters) and the list is capped (commit security review, 2026-12-06 19:44 EST).
+    const { cleanName } = require('./model');
+    const base = r => ({ where: 'draft', change: r.returning ? 'returning' : 'new', name: cleanName(r.name), rewards: [], certainty: 'confirmed', drawType: r.returning ? 'returning' : 'new', kind: KIND[r.kind] || 'event', sale: r.kind === 'sale', official: true });
+    for (const r of (read?.calendar || []).slice(0, MAX_ITEMS)) {
         const start = readMD(r.start, bpStart); if (!r.name || !start) continue;
         const endDay = /^\s*season\s*$/i.test(String(r.end || '')) ? null : readMD(r.end, bpStart);
         items.push({ ...base(r), start, startText: String(r.start), end: endDay ? new Date(endDay.getTime() + DAY_MS) : null, endText: r.end ? String(r.end) : '' });
     }
-    for (const r of read?.undated || []) { if (r && r.name) items.push({ ...base(r), start: new Date(bpStart), startText: '', end: null, endText: '' }); }
+    for (const r of (read?.undated || []).slice(0, MAX_ITEMS)) { if (r && r.name) items.push({ ...base(r), start: new Date(bpStart), startText: '', end: null, endText: '' }); }
     // One name in two separate windows is two rows (Season 11's 10v10 Shipment ran 12/10-12/16 and 12/31-1/6, and the first reads kept only one): each dated row of a repeated name carries `windows`, which draftMerge.js uses to match rows by their start day instead of merging them.
     const count = {};
     for (const it of items) if (it.startText) count[it.name.toLowerCase()] = (count[it.name.toLowerCase()] || 0) + 1;

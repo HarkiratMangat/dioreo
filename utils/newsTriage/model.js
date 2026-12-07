@@ -141,4 +141,4 @@ async function readPost({ text, imageUrl, postedAt, liveSeason, source }, opts =
     return shapeItems(parsed);
 }
 
-module.exports = { NAME_RULE, buildPrompt, shapeItems, readPost, allowedImageUrl, readOptions, SCHEMA };
+module.exports = { cleanName, NAME_RULE, buildPrompt, shapeItems, readPost, allowedImageUrl, readOptions, SCHEMA };

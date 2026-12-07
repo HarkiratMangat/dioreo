@@ -230,6 +230,8 @@ async function officialCalendar(rest, { env = process.env, appId, now = new Date
         if (takeReadSlot(cfg)) return { skipped: 'no read slot' };
         const read = await aiRead(shape([links.blog, links.reddit].filter(Boolean).join('\n')), ctx, (p, o) => (reader || O.readOfficial)([links.blog, links.reddit], o));
         await BotControls.updateOne({ _id: 'global' }, { $set: { newsOfficialReadDay: today } }, { upsert: true });
+        // Written as official only when Activision's own blog page was read (commit security review, 2026-12-06 19:44 EST): the Reddit post is a second source for the dated list, never the only one.
+        if (!links.blog || !(read.retrieved || []).some(u => O.BLOG.test(u))) return { skipped: 'the official blog page was not read' };
         const items = O.toItems(read, { bpStart: start });
         const src = { id: `official-${season}`, channelId: 'official-web', official: true };
         const kinds = await skipKinds();
