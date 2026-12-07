@@ -208,6 +208,40 @@ function planCarryOver(draft, live, { newId } = {}) {
     return { changes, notes: [] };
 }
 
+// Season fields the run works out itself (season-auto-draft, spec § 1, Harkirat 2026-12-06 13:22 EST: "I shouldnt have to manually refill this since the ranks season series 4 is ongoing at the moment"). Planned with the daily carry-over, against the live season:
+//   - a Ranked or DMZ season that is still running when the next season starts carries over (title, start, end), instead of the draft's "Ranked Series" / "DMZ Season" default
+//   - the battle pass title is the season title with " — " as ": " (his title formats: "Season 11 — Winter Wasteland" / "Season 11: Winter Wasteland")
+//   - when the Ranked season carries over, the new battle pass is the second inside it and usually ends with it, so its end is pre-filled from the Ranked end and listed for him to confirm in-game (`newsSeasonSet.<k>.prefill`); when Ranked starts with the battle pass, the end stays unknown
+// Each field is written only while it is empty or still the default, so nothing he typed is replaced; a TBD end with no date counts as empty for the pre-fill, because TBD only says the end is not known yet. Recorded in `newsSeasonSet` at rank 0, so any post that names the field (rank 1-3) replaces it, and a field he changes since is his.
+const DEFAULT_TITLE = { bp: 'Battle Pass', rank: 'Ranked Series', dmz: 'DMZ Season' };
+function planSeasonFields(draft, live) {
+    const start = draft?.bpStart ? new Date(draft.bpStart) : null;
+    if (!start || !live) return { changes: [], notes: [], parts: null };
+    const val = v => (v instanceof Date ? v.toISOString() : v ?? null);
+    const empty = k => !draft[k] || draft[k] === DEFAULT_TITLE[k.replace(/Title$/, '')];
+    const ns = { ...(draft.newsSeasonSet || {}) }; const set = {};
+    const put = (k, v, extra = {}) => { set[k] = v; ns[k] = { rank: 0, value: val(v), derived: true, ...extra }; };
+    // A live part runs into the next season when it has no end yet (TBD) or ends after the next season starts. A part with no title and no dates was never set, so nothing carries.
+    const runsOn = k => Boolean(live[`${k}Title`] && live[`${k}Title`] !== DEFAULT_TITLE[k]) && (live[`${k}EndTBD`] || (live[`${k}End`] && new Date(live[`${k}End`]) > start));
+    const parts = { bp: 'changes', rank: runsOn('rank') ? 'carries' : 'changes', dmz: runsOn('dmz') ? 'carries' : 'changes' };
+    for (const k of ['rank', 'dmz']) {
+        if (parts[k] !== 'carries' || !empty(`${k}Title`)) continue;
+        put(`${k}Title`, live[`${k}Title`]);
+        if (!draft[`${k}Start`] && live[`${k}Start`]) put(`${k}Start`, new Date(live[`${k}Start`]));
+        if (!draft[`${k}End`]) {
+            if (live[`${k}End`]) { put(`${k}End`, new Date(live[`${k}End`])); set[`${k}EndTBD`] = false; }
+            else if (live[`${k}EndTBD`]) set[`${k}EndTBD`] = true;
+        }
+    }
+    const title = String(draft.currentSeasonTitle || '').trim();
+    if (title.includes(' — ') && empty('bpTitle')) put('bpTitle', title.replace(' — ', ': '));
+    const rankEnd = draft.rankEnd || set.rankEnd || (parts.rank === 'carries' ? live.rankEnd : null);
+    if (!draft.bpEnd && parts.rank === 'carries' && rankEnd) { put('bpEnd', new Date(rankEnd), { prefill: 'rankEnd' }); set.bpEndTBD = false; }
+    if (!Object.keys(set).length) return { changes: [], notes: [], parts };
+    set.newsSeasonSet = ns;
+    return { changes: [{ type: 'season', set, name: 'season fields' }], notes: [], parts };
+}
+
 // Applies changes to a plain draft object (mutated) and returns what undoes them. Each update and remove re-checks the row is still what news triage wrote, so a change planned a moment ago cannot overwrite an edit he made since.
 function applyDraftChanges(draft, changes) {
     const undo = { added: [], updated: [], removed: [], seasons: [] };
@@ -282,4 +316,4 @@ function keepNewsRows(prior, rows, kind) {
     return (rows || []).map(r => { const p = pool.get(key(r)); if (!p) return r; pool.delete(key(r)); return { ...r, _id: p._id, newsSource: p.newsSource }; });
 }
 
-module.exports = { keepNewsRows, undoAllowed, afterOf, planDraftChanges, planCarryOver, applyDraftChanges, undoDraftChanges, sig, SKIP_KIND, KIND_GROUPS, DEFAULT_SKIP, skippedKind, RANK };
+module.exports = { planSeasonFields, DEFAULT_TITLE, keepNewsRows, undoAllowed, afterOf, planDraftChanges, planCarryOver, applyDraftChanges, undoDraftChanges, sig, SKIP_KIND, KIND_GROUPS, DEFAULT_SKIP, skippedKind, RANK };

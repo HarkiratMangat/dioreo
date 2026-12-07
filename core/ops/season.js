@@ -357,7 +357,7 @@ registerEntity('season', {
         preview: (op, live) => ({ before: { active: !!live.draft?.active }, after: { active: true } }),
         apply: async (op, { session }) => {
             const M = require('../../utils/newsTriage/draftMerge');
-            const before = await SeasonalData.findOne(DOC).select('draft calendar newDraws returningDraws').lean().session(session);
+            const before = await SeasonalData.findOne(DOC).select('draft calendar newDraws returningDraws currentSeasonTitle bpTitle bpStart bpEnd bpEndTBD rankTitle rankStart rankEnd rankEndTBD dmzTitle dmzStart dmzEnd dmzEndTBD').lean().session(session);
             const draft = JSON.parse(JSON.stringify(before?.draft || {}));
             let applied; let names;
             if (op.payload.reverse) {
@@ -375,7 +375,12 @@ registerEntity('season', {
                     const plan = M.planDraftChanges(draft, P.items || [], P.post || {}, { skipKinds: P.skipKinds });
                     changes = plan.changes; notes = plan.notes; needsBox = plan.needsBox.map(i => i.name);
                 }
-                if (op.payload.carry) changes = M.planCarryOver(draft, before || {}).changes;
+                // The daily carry-over also works out the season fields (draftMerge.js planSeasonFields, season-auto-draft 2026-12-06 19:33 EST): a running Ranked or DMZ season, the battle pass title, a pre-filled battle pass end. Planned on the draft the carried rows already went into, so the two never disagree.
+                if (op.payload.carry) {
+                    changes = M.planCarryOver(draft, before || {}).changes;
+                    const work = JSON.parse(JSON.stringify(draft)); M.applyDraftChanges(work, changes);
+                    changes = changes.concat(M.planSeasonFields(work, before || {}).changes);
+                }
                 const r = M.applyDraftChanges(draft, changes);
                 applied = { undo: r.undo, changes: r.applied, after: M.afterOf(draft), notes, needsBox };
                 names = r.applied.length ? `News triage drafted ${[...new Set(r.applied.map(c => c.name))].slice(0, 6).join(', ')}${r.applied.length > 6 ? '…' : ''}` : 'News triage: nothing new to draft';
