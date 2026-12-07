@@ -36,6 +36,8 @@ const botControlsSchema = new mongoose.Schema({
     // The season's official links the watcher saw (season-auto-draft, 2026-12-06 19:40 EST, utils/newsTriage/official.js): { "<season>": { blog, reddit } }. And the UTC day the official calendar was last read, so a restart never reads it twice in a day.
     newsOfficialLinks: { type: mongoose.Schema.Types.Mixed, default: undefined },
     newsOfficialReadDay: { type: String, default: '' },
+    // The live status message in NEWS_CHANNEL and the cards thread under it (news-live-status, 2026-12-06 22:25 EST, utils/newsTriage/pipeline.js refreshStatus).
+    newsStatus: { channelId: { type: String, default: '' }, messageId: { type: String, default: '' }, guildId: { type: String, default: '' }, threadId: { type: String, default: '' } },
     // The season start the launch-day notice was sent for (utils/drawEndReminder.js seasonEndToConfirm, 2026-12-06 20:00 EST), so it goes once per season.
     launchNoticeFor: { type: String, default: '' },
 }, { timestamps: true });

@@ -118,6 +118,8 @@ function registerNewsWatch(client) {
         pipeline.loadReadCount().finally(() => catchUp(client).catch(err => console.error('News triage catch-up failed:', err)));
         // Also at start-up: a bot that was down at 00:05 UTC the day before a season would otherwise never post its promote check (it posts once per season).
         pipeline.promoteCheck(client.rest, { appId: appIdOf(client) }).catch(() => {});
+        // The live status message (news-live-status): posted on the first start, edited on every one after.
+        pipeline.refreshStatus(client.rest, { appId: appIdOf(client) });
         setTimeout(() => {
             const daily = () => { pipeline.postSkippedList(client.rest, { appId: appIdOf(client) }).catch(() => {}); pipeline.carryOver(client.rest, { appId: appIdOf(client) }).catch(() => {}); pipeline.officialCalendar(client.rest, { appId: appIdOf(client) }).catch(() => {}); pipeline.promoteCheck(client.rest, { appId: appIdOf(client) }).catch(() => {}); };
             daily();

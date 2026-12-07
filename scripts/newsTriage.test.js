@@ -349,7 +349,8 @@ check('the handler owns news| and nothing else', async () => {
         const c = buildCard({ _id: 'x', sourceName: 'leaks', jumpUrl: 'https://discord.com/channels/1/2/3', postedAt: new Date(), items: [], notes: [], draftChangeId: '#9', draftLines: lines, draftNotes: ['A: held'] });
         const flat = JSON.stringify(c);
         assert.ok(flat.includes('news|undo|x'), 'an Undo button');
-        assert.ok(flat.includes('+5 more'), 'a long list is cut with a count');
+        // Grouped since news-live-status (2026-12-06): one line per verb, each name once, ten names then a count.
+        assert.ok(flat.includes('**Added** (20)') && flat.includes('+10'), 'a long list is grouped and cut with a count');
         assert.ok(countComponents(c) <= 40);
     });
 }
@@ -505,10 +506,36 @@ check('the handler owns news| and nothing else', async () => {
         const c = card.buildCard({ _id: 'x', sourceName: 'official-codm-news', jumpUrl: 'https://discord.com/channels/1/2/3', postedAt: new Date(), items, notes: ['3 more'], draftChangeId: '#1', draftLines: long(20).map(x => `Added: **${x}** (Nov 12 – Dec 9)`), draftNotes: long(6) });
         const textOf = list => (list || []).reduce((sum, x) => sum + (x.type === 10 ? x.content.length : 0) + textOf(x.components), 0);
         assert.ok(textOf(c) <= 4000, `card text ${textOf(c)} (was 6,073 before the fit)`);
-        assert.ok(JSON.stringify(c).includes('cut to fit'));
+        // Since news-live-status (2026-12-06) the drafted lines are grouped and drafted items are not repeated, so the same worst case fits without a cut.
+        assert.ok(!JSON.stringify(c).includes('cut to fit'), 'the grouped card fits uncut');
         const b = card.buildBriefing({ stats: {}, since: new Date(), readiness: { title: 'S', bpStart: 'Nov 12', bpEnd: '', ranked: '', dmz: '', calendar: 40, draws: 12, fromNews: 50, noImage: long(30), noEnd: long(30), leakOnly: long(30), stillRunning: long(30) }, fixes: Array.from({ length: 20 }, (_, i) => ({ name: `Draw ${i}`, text: 'On the bot: Oct 25 – Nov 7. The post says: Oct 25 – Nov 17.' })), channels: [{ name: 'leaks', lastAt: new Date() }], skipped: Array.from({ length: 40 }, (_, i) => ({ title: `A long skipped post title ${i} that goes on and on`, reason: 'not a draw, event, mode or patch', jumpUrl: 'https://discord.com/channels/1325917838996668426/1325918070203617361/1567723516248195093', channelId: '1', messageId: String(i) })), skipKinds: ['crates'] });
         assert.ok(textOf(b) <= 4000, `briefing text ${textOf(b)}`);
         assert.ok(JSON.stringify(b).includes('Since <t:'), 'counts say since when, not "last 24 hours"');
+    });
+    // ---- the live status message (news-live-status, 2026-12-06 22:25 EST) ----
+    check('the status message stays inside Discord at its worst, and says when nothing needs him', () => {
+        const S = require('../utils/newsTriage/status');
+        const long = k => Array.from({ length: k }, (_, i) => `A Rather Long Draw Name Number ${i} Draw`);
+        const textOf = list => (list || []).reduce((sum, x) => sum + (x.type === 10 ? x.content.length : 0) + textOf(x.components), 0);
+        const readiness = { title: 'Season 11 — Winter Wasteland', startsAt: new Date(Date.now() + 4 * 86400000), bpStart: 'Dec 10', bpEnd: 'Jan 13', bpEndPrefill: true, ranked: 'Ranked Series 4', dmz: '', calendar: 40, draws: 20, noEnd: long(25), pendingPicture: long(11), noPriceType: long(10), crossPage: long(4), lookAlikes: long(3), lookAlikeRows: long(3), noEmoji: true, noBanners: true, official: { found: false, readDay: '' } };
+        const big = { readiness, fixes: Array.from({ length: 9 }, (_, i) => ({ name: `Draw ${i}` })), unindexed: long(12).map(name => ({ name })), channels: [{ id: '1', name: 'leaks', stale: true, lastAt: new Date() }], liveItems: Array.from({ length: 40 }, (_, i) => ({ cardId: `c${i}`, index: 0, name: `Item ${i}`, label: 'Add New Draw' })), changes: Array.from({ length: 30 }, (_, i) => ({ cardId: `k${i}`, at: new Date(), source: 'leaks', added: 4, updated: 6, cardUrl: 'https://discord.com/channels/1/2/3' })), skipKinds: ['crates'], skipped: Array.from({ length: 40 }, (_, i) => ({ channelId: '1', messageId: String(i), source: 'leaks', reason: 'not a draw, event, mode or patch', at: new Date() })), stats: { reads: 3, costUsd: 0.01 } };
+        const c = S.buildStatus(big);
+        assert.ok(countComponents(c) <= 40, `components ${countComponents(c)}`);
+        assert.ok(textOf(c) <= 4000, `text ${textOf(c)}`);
+        const flat = JSON.stringify(c);
+        for (const id of ['news|stgo', 'news|stundo', 'news|kinds', 'news|make']) assert.ok(flat.includes(id), id);
+        assert.ok(/\d+ of \d+ ready/.test(flat) && flat.includes('11 draws need a picture'), 'a count, not a list of names');
+        assert.ok(!flat.includes('Number 10 Draw'), 'long lists never print every name');
+        const calm = JSON.stringify(S.buildStatus({ readiness: null, fixes: [], channels: [{ name: 'leaks', stale: false }], skipKinds: [] }));
+        assert.ok(calm.includes('Nothing needs you right now') && calm.includes('no next season staged yet'));
+        assert.deepStrictEqual(S.needsYou({ liveItems: [{ name: 'A' }], fixes: [{ name: 'B' }] }), ['The bot may have wrong dates: B', '1 item to add to the live bot (pick below)']);
+    });
+    check('a card names each drafted item once and keeps buttons only for what still waits on a box', () => {
+        const items = [{ name: 'Golden Turn Draw', kind: 'draw', action: 'draw', where: 'draft', drawType: 'returning', warnings: ['Expected, not confirmed.'] }, { name: 'Grim Duo Draw', kind: 'draw', action: 'draw', where: 'live', drawType: 'new', start: new Date('2026-12-10'), warnings: ['Expected, not confirmed.'] }];
+        const c = JSON.stringify(card.buildCard({ _id: 'x', sourceName: 'leaks', jumpUrl: 'https://discord.com/channels/1/2/3', postedAt: new Date(), items, draftChangeId: '#2', draftLines: ['Added: **Golden Turn Draw** (Dec 27 – Jan 10)'], index: [] }));
+        assert.strictEqual((c.match(/Golden Turn Draw/g) || []).length, 1, 'a drafted draw is named once');
+        assert.ok(c.includes('news|go|x|1') && !c.includes('news|go|x|0'), 'only the live item has a button, with its own index');
+        assert.ok(c.includes('· expected') && !c.includes('Expected, not confirmed'), 'expected is a tag, not a line');
     });
     check('the promote check fires the day before, not two days early', () => {
         const start = D('2026-11-12T00:00:00Z');
@@ -547,9 +574,11 @@ check('the handler owns news| and nothing else', async () => {
     check('rule: every message goes to the private channel, with no mentions', () => {
         const targets = [...P.matchAll(/rest\.(?:post|patch)\(Routes\.channelMessages?\(([^)]*)\)/g)].map(m => m[1]);
         assert.ok(targets.length >= 4, targets.length);
-        for (const a of targets) assert.ok(['channelId', 'cfg.channel', 'card.cardChannelId, card.cardMessageId'].includes(a), `a send to ${a}`);
-        assert.ok([...P.matchAll(/await sendCard\([^,]+, ([^,]+),/g)].every(m => m[1] === 'cfg.channel'), 'a card to another channel');
-        assert.strictEqual((P.match(/allowed_mentions: \{ parse: \[\] \}/g) || []).length, (P.match(/rest\.(post|patch)\(/g) || []).length, 'a send without allowed_mentions');
+        // The status message (st.channelId is NEWS_CHANNEL: doRefreshStatus only edits a status stored for cfg.channel) and the cards thread under it (cardTarget: the thread is NEWS_CHANNEL's own, else NEWS_CHANNEL) are the same private channel (news-live-status, 2026-12-06).
+        for (const a of targets) assert.ok(['channelId', 'cfg.channel', 'card.cardChannelId, card.cardMessageId', 'st.channelId, st.messageId'].includes(a), `a send to ${a}`);
+        assert.ok([...P.matchAll(/await sendCard\([^,]+, ([^,]+),/g)].every(m => ['cfg.channel', 'target'].includes(m[1])), 'a card to another channel');
+        assert.ok(/if \(st\?\.threadId && st\.channelId === cfg\.channel\) return st\.threadId;/.test(P), 'the thread is used only when it hangs off NEWS_CHANNEL');
+        assert.strictEqual((P.match(/allowed_mentions: \{ parse: \[\] \}/g) || []).length, (P.match(/rest\.(post|patch)\(Routes\.channelMessages?\(/g) || []).length, 'a send without allowed_mentions');
         for (const p of ['../handlers/news.js', '../bot/newsWatch.js']) assert.ok(!/Routes\.channelMessages\(/.test(srcOf(p)), `${p} posts a message itself`);
     });
     check('rule: every button and dropdown checks access before it acts', () => {

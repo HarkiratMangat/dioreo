@@ -173,6 +173,7 @@ async function setKinds(interaction) {
     const keys = (interaction.values || []).filter(k => KIND_GROUPS[k]);
     await require('../models/BotControls').updateOne({ _id: 'global' }, { $set: { newsSkipKinds: keys } }, { upsert: true });
     await speak(interaction, 'reply', keys.length ? `Saved. Never drafted: ${keys.map(k => KIND_GROUPS[k].label).join(' · ')}.` : 'Saved. Every kind is drafted now.');
+    require('../utils/newsTriage/pipeline').refreshStatus(interaction.client.rest, { appId: interaction.applicationId });
 }
 
 // "Make a card from one of these…" on the skipped list: read the post again and card it whatever the filter said.
@@ -217,12 +218,21 @@ async function handleNewsInteraction(interaction) {
         await interaction.showModal(missing.length === 1 ? U.uploadOneModal({ origin: 'n', card: cardId, title: missing[0] }) : U.uploadModal({ origin: 'n', card: cardId, names: missing.join('\n') }));
         return true;
     }
+    // The status message's "Open a box for the live bot…" (news-live-status, 2026-12-06 22:25 EST): the same box as a card's button, so it cannot defer either.
+    if (interaction.isStringSelectMenu() && action === 'stgo') {
+        if (!(await allowed(interaction))) return true;
+        const [pickCard, pickIndex] = String(interaction.values?.[0] || '').split(':');
+        await openItem(interaction, pickCard, Number(pickIndex));
+        return true;
+    }
     // Everything else is acknowledged first, then checked and run. Each branch names its own interaction type: this module serves buttons and selects (the router's mixed-type rule).
     let route = null;
     if (interaction.isButton() && action === 'dismiss') route = { ack: 'update', run: dismiss };
     else if (interaction.isButton() && action === 'undo') route = { ack: 'reply', run: undoDraft };
     else if (interaction.isStringSelectMenu() && action === 'make') route = { ack: 'reply', run: makeCard };
     else if (interaction.isStringSelectMenu() && action === 'kinds') route = { ack: 'reply', run: setKinds };
+    // The status message's "Undo a change…": the picked card's Undo.
+    else if (interaction.isStringSelectMenu() && action === 'stundo') route = { ack: 'reply', run: i => undoDraft(i, String(i.values?.[0] || '')) };
     if (!route) return false;
     if (!(await ackFirst(interaction, route.ack))) return true;
     await guarded(interaction, route.ack, async () => {
