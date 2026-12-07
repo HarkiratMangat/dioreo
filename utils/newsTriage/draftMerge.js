@@ -41,8 +41,8 @@ const DRAW_LISTS = ['newDraws', 'returningDraws'];
 const day = d => (d ? new Date(d).toISOString().slice(0, 10) : '');
 // What news triage wrote, so a later run can tell a row he edited from one it may still update.
 const sig = row => [row.title || '', day(row.date), day(row.endDate)].join('|');
-// The strict name match is resolve.js's strictName, so the merge and resolve's own skips and fixes agree on what counts as the same item (invariants pass, 2026-11-05 17:06 EST). A "Series Vault" is a Series Armory under CODM's new label (2026-12-06 14:30 EST, his desk note: "the vault and armory is the same thing"), so the two names are one item.
-const canon = s => String(s || '').replace(/\bseries vault\b/i, 'Series Armory');
+// The strict name match is resolve.js's strictName, so the merge and resolve's own skips and fixes agree on what counts as the same item (invariants pass, 2026-11-05 17:06 EST). A "Series Vault" is a Series Armory under CODM's new label (2026-12-06 14:30 EST, his desk note: "the vault and armory is the same thing"), so the two names are one item. "&" and "and" are the same word, so "Rock Requiem Mythic Drop" and "Rock & Requiem Mythic Drop" (two leaks of one rerun, Season 11) are one item (2026-12-06 21:09 EST).
+const canon = s => String(s || '').replace(/\bseries vault\b/i, 'Series Armory').replace(/\s*&\s*|\s+and\s+/gi, ' ');
 // A plain "Draw", a "Series Armory" and a "Mythic Drop" are different kinds of draw, so two names whose kinds differ are never one item: strictName drops the kind word, and the Season 11 replay merged the official "Holiday Series Armory" into a leak's "Holiday Draw" (2026-12-06 20:44 EST). A name with no kind word still matches either.
 const drawKindOf = t => { const s = canon(t).toLowerCase(); return /series armory/.test(s) ? 'armory' : /mythic drop/.test(s) ? 'mythic' : /\bdraw\s*$/.test(s) ? 'draw' : ''; };
 const kindsAgree = (a, b) => { const x = drawKindOf(a), y = drawKindOf(b); return !x || !y || x === y; };
