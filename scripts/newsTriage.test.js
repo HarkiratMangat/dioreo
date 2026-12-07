@@ -517,7 +517,7 @@ check('the handler owns news| and nothing else', async () => {
     check('rule: every AI read is the one in aiRead, and every caller takes a read slot first', () => {
         assert.deepStrictEqual(Object.entries(PB).filter(([, b]) => /\.readPost\)?\(/.test(b)).map(([n]) => n), ['aiRead']);
         const callers = Object.entries(PB).filter(([n, b]) => n !== 'aiRead' && /\baiRead\(/.test(b));
-        assert.deepStrictEqual(callers.map(([n]) => n).sort(), ['processPost', 'rereadEdited']);
+        assert.deepStrictEqual(callers.map(([n]) => n).sort(), ['officialCalendar', 'processPost', 'rereadEdited']);
         for (const [n, b] of callers) assert.ok(b.includes('takeReadSlot(') && b.indexOf('takeReadSlot(') < b.indexOf('aiRead('), `${n} reads before taking a slot`);
         assert.ok(/state\.pausedUntil = /.test(PB.aiRead) && /sendAlert/.test(PB.aiRead), 'a failed read pauses and alerts, whoever started it');
         for (const p of ['../handlers/news.js', '../bot/newsWatch.js', '../utils/newsTriage/draftMerge.js', '../utils/newsTriage/resolve.js', '../utils/newsTriage/card.js']) assert.ok(!/readPost\(|vertexGenerate\(/.test(srcOf(p)), `${p} reads the AI itself`);

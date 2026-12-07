@@ -7,6 +7,8 @@ const SEASONS = new Set(['current', 'next', 'later', 'unknown']);
 const REGIONS = new Set(['global', 'other', 'all', 'test']);
 const TIERS = new Set(['mythic', 'legendary', 'epic']);
 // A season calendar is one post with twenty-odd rows (the Season 9 calendar had 22), so a read keeps up to 40; the card shows its first eight (2026-11-04 22:55 EST). It was 8 here too, which cut a calendar post to its first eight rows before anything else saw it.
+// The house-style name rule, shared with the official calendar reader (official.js, 2026-12-06 19:40 EST) so a row read from the blog gets the same name as the same item read from a post, and the merge sees one item.
+const NAME_RULE = '- name: the name in the house style of the bot\'s own lists. Keep the game\'s name and its own punctuation (a colon inside a name stays, as in "Honkai: Gleaming Front"). Drop a " - " between parts, drop a closing parenthesis that only names the reward ("Means to an End Mythic Drop (Mythic Alias)" is "Means to an End Mythic Drop"), keep one that tells two things apart ("(Weapons)", "(Operators)"), fix plain typos, and end with what it is: "Draw", "Mythic Drop", "Series Armory", "MP Playlist" or "MP Mode", "BR Playlist" or "BR Mode", "Themed Event". A season is "Season 10 — Title" with an em dash, never a colon. No words like "is coming tomorrow" or "trailer".';
 const MAX_ITEMS = 40;
 const IMAGE_TIMEOUT_MS = 15 * 1000;
 const MAX_IMAGE_BYTES = 7 * 1024 * 1024;
@@ -25,7 +27,7 @@ function buildPrompt({ text, postedAt, liveSeason = {}, source = '' }) {
         'Answer with JSON only: {"items": [ ... ]}. Each item:',
         '- kind: "draw" (lucky draw, mythic drop, series armory, crate draw), "event" (an in-game event, or a sale or offers period such as "Halloween Sale"), "mode" (playlist or game mode), "patch" (balance changes or patch notes), "season" (season dates or titles), or "other".',
         '- change: "new", "returning", "cancelled", "changed" (a date or content change to something already announced), or "info".',
-        '- name: the name in the house style of the bot\'s own lists. Keep the game\'s name and its own punctuation (a colon inside a name stays, as in "Honkai: Gleaming Front"). Drop a " - " between parts, drop a closing parenthesis that only names the reward ("Means to an End Mythic Drop (Mythic Alias)" is "Means to an End Mythic Drop"), keep one that tells two things apart ("(Weapons)", "(Operators)"), fix plain typos, and end with what it is: "Draw", "Mythic Drop", "Series Armory", "MP Playlist" or "MP Mode", "BR Playlist" or "BR Mode", "Themed Event". A season is "Season 10 — Title" with an em dash, never a colon. No words like "is coming tomorrow" or "trailer".',
+        NAME_RULE,
         '- rewards: [{"tier": "mythic"|"legendary"|"epic", "name": "Weapon - Skin"}] only when the post or the image lists them; otherwise [].',
         '- start: the start date and time WORDS exactly as written ("tomorrow", "November 19th at 4pm PT", "today\'s daily reset"), or null. Never compute a date.',
         '- end: the same for the end, or null.',
@@ -139,4 +141,4 @@ async function readPost({ text, imageUrl, postedAt, liveSeason, source }, opts =
     return shapeItems(parsed);
 }
 
-module.exports = { buildPrompt, shapeItems, readPost, allowedImageUrl, readOptions, SCHEMA };
+module.exports = { NAME_RULE, buildPrompt, shapeItems, readPost, allowedImageUrl, readOptions, SCHEMA };

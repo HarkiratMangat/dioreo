@@ -71,6 +71,7 @@ export const TESTS = [
     {"cmd": "node scripts/ownerInbox.test.js", "lane": "unit"},
     {"cmd": "node scripts/newsTriageGrid.test.js", "lane": "unit"},
     {"cmd": "node scripts/seasonAutoFields.test.js", "lane": "unit"},
+    {"cmd": "node scripts/newsOfficial.test.js", "lane": "unit"},
     {"cmd": "node scripts/timestampZone.test.js", "lane": "unit"},
     {"cmd": "node scripts/firstCommand.test.js", "lane": "unit"},
     {"cmd": "node scripts/timestampLayout.test.js", "lane": "unit"},

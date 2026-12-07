@@ -80,7 +80,8 @@ function planDraftChanges(draftIn, items, post, { newId, skipKinds = DEFAULT_SKI
     const announced = (items || []).filter(i => i.change !== 'cancelled');
     for (const item of items || []) {
         if (item.change === 'cancelled' && announced.some(a => a.where === item.where && a.kind === item.kind && same(a.name, item.name))) continue;
-        const twin = merged.find(m => m.where === item.where && m.kind === item.kind && m.change !== 'cancelled' && item.change !== 'cancelled' && same(m.name, item.name));
+        // An item read as one of several windows (official.js `windows`) is its own row, matched by its start day.
+        const twin = !item.windows && merged.find(m => !m.windows && m.where === item.where && m.kind === item.kind && m.change !== 'cancelled' && item.change !== 'cancelled' && same(m.name, item.name));
         if (!twin) { merged.push({ ...item }); continue; }
         for (const k of ['startText', 'start', 'end', 'thumbnailUrl']) if (!twin[k] && item[k]) twin[k] = item[k];
         if (!(twin.rewards || []).length && (item.rewards || []).length) twin.rewards = item.rewards;
@@ -128,7 +129,7 @@ function planDraftChanges(draftIn, items, post, { newId, skipKinds = DEFAULT_SKI
         const skipKind = skippedKind(item.name, skipKinds);
         if (skipKind) { notes.push({ name: item.name, why: kindLabel(skipKind) }); return; }
 
-        const found = findRows(draft, item.name, item.kind);
+        const found = findRows(draft, item.name, item.kind).filter(f => !item.windows || (f.row.date && day(f.row.date) === day(item.start)));
         if (item.change === 'cancelled') {
             for (const f of found) {
                 const written = f.row.newsSource && sig(f.row) === f.row.newsSource.sig;
@@ -159,7 +160,7 @@ function planDraftChanges(draftIn, items, post, { newId, skipKinds = DEFAULT_SKI
         for (const w of wanted) {
             const hit = found.find(f => (w.list === 'calendar') === (f.list === 'calendar'));
             if (!hit) {
-                if (removedByHim(draft, w.list, w.row.title)) { notes.push({ name: w.row.title, why: 'you removed it from the draft, so it was not added again' }); continue; }
+                if (!item.windows && removedByHim(draft, w.list, w.row.title)) { notes.push({ name: w.row.title, why: 'you removed it from the draft, so it was not added again' }); continue; }
                 const row = { ...w.row, _id: makeId() };
                 // A dateless confirmed item sits on the next season's start as a placeholder (resolve.js); `dated: false` lets any later post that gives a real date replace it, whatever its rank (Grim Duo kept the placeholder in the backtest).
                 row.newsSource = { ...source(rank), dated: Boolean(item.startText), sig: sig(row), ...(w.list === 'calendar' && !row.endDate ? { noEnd: true } : {}) };
