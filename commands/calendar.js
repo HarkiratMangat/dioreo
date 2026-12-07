@@ -110,7 +110,9 @@ function buildEntryLine(event, seasonalDoc, nowMs = Date.now()) {
     const dot = state === 'live' ? emojis.greenDotGlow : state === 'over' ? emojis.redDotGlow : emojis.lightBlueDotGlow;
     // A Double CP row wears the 2X CP emoji (2026-11-11 22:03 EST, Harkirat: "add the emoji beside the calendar event as well"), read at render time so each bot shows its own copy.
     const cp = event.isDoubleCP && emojis.doubleCp ? ` ${emojis.doubleCp}` : '';
-    const title = state === 'over' ? `~~**${event.title}**~~${cp}` : `**${event.title}**${cp}`;
+    // A sale wears the sale emoji the same way (2026-12-06 19:58 EST), only once the app really has it (emojiReady).
+    const sale = event.isSale && require('../utils/emojiReady')(emojis.sale) ? ` ${emojis.sale}` : '';
+    const title = state === 'over' ? `~~**${event.title}**~~${cp}${sale}` : `**${event.title}**${cp}${sale}`;
     return `${dot} ${title}\n-# ${emojis.blank}\u2002${text}`;
 }
 

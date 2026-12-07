@@ -254,8 +254,8 @@ async function routeManage(interaction) {
             }
             const manage = interaction.client.commands.get('manage');
             const row = calendarRowFor(doc, draw.title);
-            if (row) return await interaction.showModal(manage.buildEditCalendarModal(row, row._id.toString()));
-            return await interaction.showModal(manage.buildCalendarAddModal({ title: draw.title, startDate: draw.date ? formatAdminDate(new Date(draw.date)) : '', endDate: '' }));
+            if (row) return await interaction.showModal(manage.buildEditCalendarModal(row, row._id.toString(), { noDoubleCp: true }));
+            return await interaction.showModal(manage.buildCalendarAddModal({ title: draw.title, startDate: draw.date ? formatAdminDate(new Date(draw.date)) : '', endDate: '', noDoubleCp: true }));
         }
     }
 

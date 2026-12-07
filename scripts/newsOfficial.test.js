@@ -45,4 +45,23 @@ t('the official read becomes draft items: inclusive ends, All Season, undated on
     assert.strictEqual(M.planDraftChanges(d, items, { id: 'official-11', channelId: 'official-web', official: true }).changes.length, 0, 'reading the same calendar again changes nothing');
     assert.ok(d.returningDraws.some(r => r.title === 'Holiday Cheer Draw'), 'a returning draw goes on Returning, with the placeholder');
 });
+t('Double CP is read off the official wording, sales are flagged rows, and the draw end-date prompt no longer asks Double CP', () => {
+    const items = O.toItems({ calendar: [
+        { name: '2X CP Top-Up Event', start: '12/12', end: '12/14', kind: 'event' },
+        { name: 'CP Rebate Offer', start: '12/12', end: '12/14', kind: 'sale' },
+        { name: 'Double XP Weekend', start: '12/12', end: '12/14', kind: 'event' },
+    ] }, { bpStart: D('2026-12-10') });
+    assert.deepStrictEqual(items.map(i => Boolean(i.doubleCP)), [true, false, false], 'a CP word and a doubling word together, never either alone');
+    const d = { newDraws: [], returningDraws: [], calendar: [] };
+    M.applyDraftChanges(d, M.planDraftChanges(d, items, { id: 'official-11', channelId: 'official-web', official: true }).changes);
+    assert.ok(d.calendar.find(r => r.title === '2X CP Top-Up Event').isDoubleCP);
+    assert.ok(d.calendar.find(r => r.title === 'CP Rebate Offer').isSale, 'a sale row carries isSale');
+    const manage = require('../commands/manage');
+    const count = m => m.toJSON().components.length;
+    assert.strictEqual(count(manage.buildCalendarAddModal({ title: 'X Draw', noDoubleCp: true })), 4);
+    assert.strictEqual(count(manage.buildCalendarAddModal({ title: 'X Event' })), 5, 'the ordinary box still asks');
+    assert.strictEqual(count(manage.buildEditCalendarModal({ title: 'X Draw', date: D('2026-12-10') }, 'id', { noDoubleCp: true })), 4);
+    const ready = require('../utils/emojiReady');
+    assert.ok(!ready('<a:Sale:0>') && ready('<a:2xCP:1568447712368525312>'), 'a stand-in emoji id is never drawn');
+});
 console.log(`newsOfficial: ${n} passed`);

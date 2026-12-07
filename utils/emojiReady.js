@@ -1,0 +1,2 @@
+// utils/emojiReady.js -- whether an emoji mention is one the app really holds (2026-12-06 19:58 EST, season-auto-draft). A key added to utils/emojiMap.js before its emoji is uploaded carries a stand-in id (`0`), and refreshEmojiIds() keeps a hardcoded id when the app has no emoji of that name, so drawing it would show ":Name:" as text. A real id is a 17-20 digit snowflake.
+module.exports = (mention) => /^<a?:\w+:\d{17,20}>$/.test(String(mention || ''));

@@ -27,7 +27,7 @@ function validateEvent(payload) {
     if (isAlreadyDated(payload)) {
         return {
             ok: true, errors: [],
-            normalized: { payload: { ...payload, isOngoing: !!payload.isOngoing, isDoubleCP: !!payload.isDoubleCP } }
+            normalized: { payload: { ...payload, isOngoing: !!payload.isOngoing, isDoubleCP: !!payload.isDoubleCP, isSale: !!payload.isSale } }
         };
     }
     const errors = [];
@@ -45,7 +45,7 @@ function validateEvent(payload) {
     const category = normalizeCalendarCategory(payload.category, title);
     return {
         ok: true, errors: [],
-        normalized: { payload: { title, date: parsedStart, endDate: parsedEnd, isOngoing, category, isDoubleCP: !!payload.isDoubleCP } }
+        normalized: { payload: { title, date: parsedStart, endDate: parsedEnd, isOngoing, category, isDoubleCP: !!payload.isDoubleCP, isSale: !!payload.isSale } }
     };
 }
 

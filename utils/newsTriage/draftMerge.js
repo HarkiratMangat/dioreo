@@ -155,7 +155,7 @@ function planDraftChanges(draftIn, items, post, { newId, skipKinds = DEFAULT_SKI
             wanted.push({ list: item.drawType === 'returning' ? 'returningDraws' : 'newDraws', row: { title: item.name, date: item.start || null, items: (item.rewards || []).map(r => ({ tier: r.tier, name: r.name })), thumbnailUrl: item.thumbnailUrl || PLACEHOLDER.square, priceType: priceTypeOf(item) } });
         }
         // No end from the post is written All Season with `newsSource.noEnd` (the fresh review R1, 2026-11-05 20:14 EST): /manage's calendar box has no way to write a missing end, so a null end came back as "Invalid Date", and its save dropped the row from the draft without a word. The first post that gives an end replaces it, and the briefing and promote check list it until then.
-        wanted.push({ list: 'calendar', row: { title: item.name, date: item.start || null, endDate: item.end || null, category: CATEGORY[item.kind], isOngoing: !item.end, isDoubleCP: Boolean(item.doubleCP) } });
+        wanted.push({ list: 'calendar', row: { title: item.name, date: item.start || null, endDate: item.end || null, category: CATEGORY[item.kind], isOngoing: !item.end, isDoubleCP: Boolean(item.doubleCP), isSale: Boolean(item.sale) } });
 
         for (const w of wanted) {
             const hit = found.find(f => (w.list === 'calendar') === (f.list === 'calendar'));
@@ -183,6 +183,8 @@ function planDraftChanges(draftIn, items, post, { newId, skipKinds = DEFAULT_SKI
             if (item.startText && w.row.date && (!cur.date || placeholder || (asGood && day(w.row.date) !== day(cur.date)))) set.date = w.row.date;
             if (w.list === 'calendar' && w.row.endDate && (!cur.endDate || (asGood && day(w.row.endDate) !== day(cur.endDate)))) set.endDate = w.row.endDate;
             if (set.endDate && cur.isOngoing && cur.newsSource.noEnd) set.isOngoing = false;
+            if (w.list === 'calendar' && w.row.isSale && !cur.isSale) set.isSale = true;
+            if (w.list === 'calendar' && w.row.isDoubleCP && !cur.isDoubleCP) set.isDoubleCP = true;
             if (w.list !== 'calendar' && (!cur.thumbnailUrl || isPlaceholder(cur.thumbnailUrl)) && w.row.thumbnailUrl && !isPlaceholder(w.row.thumbnailUrl)) set.thumbnailUrl = w.row.thumbnailUrl;
             if (w.list !== 'calendar' && !cur.priceType && w.row.priceType) set.priceType = w.row.priceType;
             if (w.list !== 'calendar' && !(cur.items || []).length && w.row.items.length) set.items = w.row.items;
@@ -211,7 +213,7 @@ function planCarryOver(draft, live, { newId } = {}) {
         } else if (removedByHim(draft, 'calendar', r.title)) {
             continue;
         } else {
-            const row = { title: r.title, date: r.date || null, endDate: r.endDate, category: r.category || 'event', isOngoing: Boolean(r.isOngoing), isDoubleCP: Boolean(r.isDoubleCP), _id: makeId() };
+            const row = { title: r.title, date: r.date || null, endDate: r.endDate, category: r.category || 'event', isOngoing: Boolean(r.isOngoing), isDoubleCP: Boolean(r.isDoubleCP), isSale: Boolean(r.isSale), _id: makeId() };
             row.newsSource = { channelId: '', messageId: '', rank: RANK.official, carried: true, sig: sig(row) };
             changes.push({ type: 'add', list: 'calendar', row, name: row.title });
         }

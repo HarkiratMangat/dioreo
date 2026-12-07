@@ -69,6 +69,8 @@ async function readOfficial(urls, { onUsage } = {}) {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+// Double CP is read off the official calendar's own wording (his ask, 2026-12-06 12:29 EST: detected from the calendar, not asked in the end-date prompt), with the bulk paste's rule: a CP word and a doubling word side by side, never either alone ("CP Rebate", "2x XP").
+const DOUBLE_CP = /\b(?:2x|x2|double)\s*(?:cp|cod\s*points)\b|\b(?:cp|cod\s*points)\s*(?:2x|x2)\b/i;
 const MAX_ITEMS = 60; // Season 11's pages held 30 dated and 13 undated items
 const KIND = { draw: 'draw', event: 'event', mode: 'mode', sale: 'event' };
 // "12/31" read in the season's year; a month well before the season starts is the next year (a December season lists January ends).
@@ -85,7 +87,7 @@ function toItems(read, { bpStart }) {
     const items = [];
     // The pages are third-party text, so names are cleaned as a post's are (mentions, links, markdown; 120 characters) and the list is capped (commit security review, 2026-12-06 19:44 EST).
     const { cleanName } = require('./model');
-    const base = r => ({ where: 'draft', change: r.returning ? 'returning' : 'new', name: cleanName(r.name), rewards: [], certainty: 'confirmed', drawType: r.returning ? 'returning' : 'new', kind: KIND[r.kind] || 'event', sale: r.kind === 'sale', official: true });
+    const base = r => ({ where: 'draft', change: r.returning ? 'returning' : 'new', name: cleanName(r.name), rewards: [], certainty: 'confirmed', drawType: r.returning ? 'returning' : 'new', kind: KIND[r.kind] || 'event', sale: r.kind === 'sale', official: true, doubleCP: DOUBLE_CP.test(String(r.name || '')) });
     for (const r of (read?.calendar || []).slice(0, MAX_ITEMS)) {
         const start = readMD(r.start, bpStart); if (!r.name || !start) continue;
         const endDay = /^\s*season\s*$/i.test(String(r.end || '')) ? null : readMD(r.end, bpStart);
