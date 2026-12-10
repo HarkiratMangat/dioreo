@@ -106,6 +106,8 @@ function buildEntryLine(event, seasonalDoc, nowMs = Date.now()) {
     else if (state === 'soon') text = `${returning ? 'Returns' : event.dateOnly ? 'Releases' : 'Starts'} <t:${s}:R> · ${e ? `Until <t:${e}:D>` : `<t:${s}:D>`}`;
     else if (e) text = `**Live** · ends <t:${e}:R>`;
     else if (event.dateOnly) text = returning ? `**Back** · returned <t:${s}:R>` : `**Live** · released <t:${s}:R>`;
+    // A live row with no end that is NOT All Season is an end not announced yet (TBD/TBA, 2026-12-09 20:56 EST): it used to read "ends with the season", which Season 11's Mothership Secret Cache, Capylulu Headgear Draw and the Wasteland 141 chapters (his "end date is tba") are not.
+    else if (!event.isOngoing) text = '**Live** · end TBA';
     else text = `**Live** · ends ${seasonalDoc.bpEndTBD ? 'TBD' : 'with the season'}`;
     const dot = state === 'live' ? emojis.greenDotGlow : state === 'over' ? emojis.redDotGlow : emojis.lightBlueDotGlow;
     // A Double CP row wears the 2X CP emoji (2026-11-11 22:03 EST, Harkirat: "add the emoji beside the calendar event as well"), read at render time so each bot shows its own copy.
