@@ -12,6 +12,10 @@ The short version. For the full technical write-up, see [CHANGELOG.md](CHANGELOG
 
 ---
 
+## v3.29.0 — December 10, 2026
+- **Added:** `/calendar` has its own New Draws and Returning Draws pages, each opening with Sales & Offers; Secret Caches have their own section on the Events page and come first on `/draws`. A sale can be marked for one draw.
+- **Changed:** the Double CP badge sits on the Double CP event in Sales & Offers instead of beside a few draws; `/draws` lists what is live first, ending soonest, and says "Ending soon".
+
 ## v3.28.0 — December 9, 2026
 - **Added:** offers (bundles, store offers, Table Tactics) wear a % badge on `/calendar` and `/today`, and sales wear a CP-on-fire coin.
 - **Fixed:** `/calendar`'s Draws page no longer fails when a season has many draws; the 2025 and 2026 World Champs draws are no longer mixed up; an end not announced yet reads "end TBA".

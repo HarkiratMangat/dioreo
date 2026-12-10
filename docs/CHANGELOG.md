@@ -29,7 +29,31 @@ Only merged PRs get a permanent version number — see **Unreleased** at the bot
 ---
 
 
-## v3.28.0 — 2026-12-09 21:34 EST (#281) — Offers and sales get their own emoji, and four Season 11 launch fixes
+## v3.29.0 — 2026-12-10 02:53 EST (#282) — /calendar gets New and Returning Draws pages, Sales & Offers and a Secret Cache section; Double CP and the season-end check fixed
+
+Harkirat's list, 2026-12-10 00:48 EST, and his answers in the thread until 02:43 EST.
+
+### Added
+- **/calendar has a New Draws page and a Returning Draws page** (pages Today · New Draws · Returning · Events · Modes; `calpage_4` is Returning, so every posted id keeps its page). The filter lists New Draws and Returning Draws; `page:` and `d calendar returning` reach the new page.
+- **Sales & Offers** opens both draw pages: every sale, offer and Double CP event, live and upcoming (ended ones under Past/Ended).
+- **Secret Cache** is a section of the Events page (his "add secret cache to the event page"), and the filter's Events option reads "Events".
+- **A sale or offer can be for one draw**: `sale: Cold Claws Series Armory` in the /manage Section box (`forDraw` on both calendar schemas, kept by Paste and Promote). The draw wears the sale badge while the sale runs, and the sale's line names the draw. A sale whose title holds a draw's full name is tied to it too.
+- **/draws**: a running Secret Cache comes first under its own heading with a divider after it.
+
+### Changed
+- **Double CP is shown once**, on the Double CP event's line in Sales & Offers, and never beside a draw (his "the double cp sale is on the direct cod points purchase itself"). Add Event and Edit Event lost their Double CP Y/N field: the title says it (`2X CP`, `Double COD Points`), as Bulk Paste reads it. A draw row is never Double CP, /draw calculator ignores draw rows, and news triage marks event rows only.
+- **/draws is sorted by state**: live by when it ends, then upcoming, then ended (it was release order). A leaving-soon draw reads "Ending soon".
+- **"…and N more. Pick a filter to see them."** is bold.
+- **The season-end check** goes to the owner the moment a season is promoted, every season, with the Battle Pass end it holds. It used to wait for the next 00:05 UTC run and only asked when the end was TBD or matched the Ranked end, so Season 11 (promoted after that day's run) never got it.
+
+### Fixed
+- **The calendar guide's Double CP examples** (`Krai BR 2x`, a bare `CP`) never flagged anything: the reader needs a CP word and a doubling word. Corrected, with a Sales & Offers section.
+- **The Next Season Draft's staged /calendar preview** shows the Returning Draws page.
+
+### Data (prod, his 01:54 EST approval)
+- 2026 World Champs Final Draw lists only the USS 9 (#417); the Battle Pass and Ranked ends are Jan 14, 2027 00:00 UTC (#418, #422); the Double CP flag cleared on three draw rows (#419–#421).
+
+## v3.28.0 — 2026-12-09 21:34 EST (#281 · `edb53d00`) — Offers and sales get their own emoji, and four Season 11 launch fixes
 
 Found while preparing Season 11 to go live (Harkirat, 2026-12-09 19:45 EST onward). His words, 20:43 EST: "use the % badge for \"offers\" and the cp on fire emoji for \"sales\". so table tactic, the bundle, etc are \"offers\"" and "for secret cache, don't put any picture. even a \"pending\"".
 

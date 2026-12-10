@@ -79,3 +79,14 @@ paths:
 - **Displays** that show an instant (`<t:…>`) are unchanged: 12/10 00:00 UTC reads Dec 9, 7 PM in Toronto.
 - **Not changed:** patch notes' Season Dates (a historic season's span, not a deadline).
 - 🔄 **Except season ends (2026-12-06 17:41 EST, Harkirat: "at jan 13 0:00 utc, the previous season ends and the new season beings, simultatiously at the same moment"; his "sure" to reading it that way):** the Titles & Deadlines lines (live and draft, Battle Pass, Ranked, DMZ) read a typed end day as that day's 00:00 UTC, the moment the next season starts. `parseAdminEndDate(..., { boundary: true })` and `parseAdminDateRange(..., { boundary: true })`, passed only by `core/ops/season.js`; the boxes show the end as that same day (`commands/manage.js` `seasonDates`). Calendar and draw ends stay inclusive. Stored season ends did not move; only how a typed day is read and shown.
+
+## /calendar's draw pages, Sales & Offers and Double CP (2026-12-10 02:53 EST, v3.29.0)
+
+Harkirat's list, 2026-12-10 00:48 EST, and his answers until 02:43 EST.
+
+- **New Draws and Returning Draws are separate pages** (page 0 and page 4; `calpage_0` was the old Draws page and lands on New Draws). Each opens with **Sales & Offers**, the same section on both (his "sales/offers might fit as a subsection above new draws and returning draws pages ... like on both pages the same").
+- **Sales & Offers is not on the Events page; the Secret Cache is** (his 01:55 EST: "no, don't do sales/offers within the event page. add secret cache to the event page."). /draws keeps the Secret Cache first under New Draws, its own heading and a divider. The filter's Events option reads "Events" (his 02:43 EST).
+- **Double CP is one event for every draw** (his 01:56 EST: "the double cp sale is on the direct cod points purchase itself"), so its emoji sits only on the Double CP event's own line in Sales & Offers (his 02:23 EST), never beside a draw. The calendar boxes read it from the title, not a Y/N field (his 02:31 EST "yes"); that field, pre-filled No on the draw end-date box, is how three draw rows came to be flagged. /draw calculator ignores draw rows.
+- **A sale can be for one draw**: `sale: <draw>` in the Section box (`forDraw`), or a sale title holding a draw's full name; the draw wears the badge while the sale runs.
+- **/draws is sorted by state**, live by soonest end first, then upcoming, then ended; a leaving-soon draw says "Ending soon".
+
