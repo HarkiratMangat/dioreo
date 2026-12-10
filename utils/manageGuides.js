@@ -135,7 +135,10 @@ function calendarSections() {
         section(`${emojis.returnArrow} No-Bullet Lines`,
             'Each entry can ALSO stand on its own line with no `•` at all — prefix (optional) then a space instead of a bullet: `p 8/6 - 8/19 | Krai BR`. Mixing both styles in one paste is fine; a line with no `•` anywhere is read as one complete entry.'),
         section('🎁 Double CP',
-            'Add `2x`, `(2x)`, `CP`, `2xCP`, or similar to a title to flag it as a Double CP event — `Krai BR 2x` strips the marker off the saved title; `Krai BR 2x CP Sale` keeps it (it reads as the event\'s real name) and still sets the flag.'),
+            // Corrected 2026-12-10 02:38 EST: the parser needs a CP word AND a doubling word (.claude/rules/design-decisions.md), so the old examples `2x` / `CP` alone never flagged anything. The Add / Edit Event boxes read the title the same way since their Y/N field went.
+            'Put `2x CP`, `CP x2` or `Double COD Points` in a title to flag it as a Double CP event: it needs both a CP word and a doubling word (`2x XP` is not one). In Bulk Paste a marker at the very end is stripped (`Season Deals 2x CP` saves as `Season Deals`) and one inside the name stays (`2X COD Points Event`); Add Event and Edit Event read the title the same way and keep it as typed. A Double CP event is listed under Sales & Offers, and a draw never is one.'),
+        section('🏷️ Sales & Offers',
+            'In the Add / Edit Event box, `sale` or `offer` in the Section field marks the row. `sale: Cold Claws Series Armory` ties it to one draw: /calendar shows the badge beside that draw while the sale runs, and names the draw on the sale\'s line. A sale whose title holds a draw\'s full name is tied to it too.'),
         section('✨ What Gets Auto-Formatted',
             '• **Title** is kept **exactly as typed** — NOT title-cased, since event names routinely carry acronyms (`MP`/`BR`/`DMZ`) that auto-casing would mangle.\n' +
             '• **Section prefix is optional.** Leave it off and the title is auto-classified by keyword — words like "draw"/"mode"/"playlist"/"map", or a standalone `MP`/`BR`, route it automatically. Ambiguous titles (e.g. a bare map name) should keep the explicit prefix.\n' +

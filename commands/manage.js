@@ -574,9 +574,8 @@ function buildCalendarAddModal(prefill = {}) {
         new ActionRowBuilder().addComponents(withValue(new TextInputBuilder().setCustomId('start_date').setLabel('Start Date').setStyle(TextInputStyle.Short).setPlaceholder('e.g. July 2'), prefill.startDate).setRequired(true)),
         new ActionRowBuilder().addComponents(withValue(new TextInputBuilder().setCustomId('end_date').setLabel('End Date (blank = All Season)').setStyle(TextInputStyle.Short).setPlaceholder('e.g. August 5'), prefill.endDate).setRequired(false)),
         // Added for the 3-section calendar redesign (2026-07-31 12:10 EDT) -- blank auto-detects from the title's own wording (adminParser.js's guessCalendarCategory), same as an un-prefixed bulk-import line.
-        new ActionRowBuilder().addComponents(withValue(new TextInputBuilder().setCustomId('category').setLabel('Section (draw/event/sale/offer/playlist)').setStyle(TextInputStyle.Short).setPlaceholder('blank = auto-detect; sale / offer = an event with that emoji'), prefill.category).setRequired(false)),
-        // Double CP event flag (added 2026-08-15 for /draw calculator) -- a plain Y/N text field rather than a real checkbox (Discord modals have none). Blank/anything not starting with Y is treated as No, matching the lenient parsing handlers/manage/calendar.js already uses. Not asked from a draw's end-date prompt (2026-12-06 19:58 EST, his ask: Double CP comes from the calendar, not this prompt): a draw row is never a Double CP event.
-        ...(prefill.noDoubleCp ? [] : [new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('double_cp').setLabel('Double CP Event? (Y/N)').setStyle(TextInputStyle.Short).setPlaceholder('blank = No').setRequired(false))])
+        new ActionRowBuilder().addComponents(withValue(new TextInputBuilder().setCustomId('category').setLabel('Section (draw/event/sale/offer/playlist)').setStyle(TextInputStyle.Short).setPlaceholder('blank = auto-detect; sale / offer = an event with that emoji; sale: <draw> = for one draw'), prefill.category).setRequired(false)),
+        // No Double CP field since 2026-12-10 02:32 EST (his "yes"): the title says it (utils/adminParser.js titleIsDoubleCp), as Bulk Paste reads it. `noDoubleCp` is still accepted by both boxes and now changes nothing.
     );
     return modal;
 }
@@ -599,8 +598,7 @@ function buildEditCalendarModal(targetEvent, targetId, { noDoubleCp = false } = 
         new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('start_date').setLabel('Start Date').setStyle(TextInputStyle.Short).setValue(formatAdminDate(targetEvent.date))),
         // A row with no end that is not ongoing prefills "TBD" (2026-11-09 15:14 EST): a blank box saves as All Season, so a TBD row edited for a typo used to become one that runs all season.
         new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('end_date').setLabel('End Date (blank = All Season, or TBD)').setStyle(TextInputStyle.Short).setValue(targetEvent.isOngoing ? '' : targetEvent.endDate ? require('../utils/adminParser').formatAdminEndDate(targetEvent.endDate) : 'TBD').setRequired(false)),
-        new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('category').setLabel('Section (draw/event/sale/offer/playlist)').setStyle(TextInputStyle.Short).setValue(targetEvent.isSale ? 'sale' : targetEvent.isOffer ? 'offer' : (targetEvent.category || 'event')).setRequired(false)),
-        ...(noDoubleCp ? [] : [new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('double_cp').setLabel('Double CP Event? (Y/N)').setStyle(TextInputStyle.Short).setValue(targetEvent.isDoubleCP ? 'Yes' : 'No').setRequired(false))])
+        new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('category').setLabel('Section (draw/event/sale/offer/playlist)').setStyle(TextInputStyle.Short).setValue(require('../utils/salesOffers').sectionBoxValue(targetEvent)).setRequired(false)),
     );
     return modal;
 }

@@ -332,6 +332,7 @@ The **story** behind the bot: discoveries, bugs and their real root causes, the 
 - 2026-12-06 21:24 EST — The next season drafts itself: news triage reads the official season blog and fills the draft every day (v3.26.0)
 - 2026-12-07 15:15 EST — News triage was never read: one live status message replaces a card per post and a daily briefing (v3.27.0)
 - 2026-12-09 21:34 EST — Getting Season 11 live: offers and sales, a page Discord refused, and two titles that looked like one (v3.28.0)
+- 2026-12-10 02:53 EST — Ten /calendar and /draws tweaks: a Double CP flag nobody meant to set, two draw pages, and a guide that never worked (v3.29.0)
 - *Earlier milestones* `[backfill — expand later from transcripts]`
 
 **Part B — Lessons Ledger (thematic, no dated entries)** — reusable takeaways grouped by theme: War stories / root causes · Walk-backs & reversals · Design decisions & the "why" · Platform / library gotchas · Process lessons / tips · Concerns / open risks · Collaboration insights.
@@ -5254,6 +5255,16 @@ Taking screenshots of the draft on the dev bot showed /calendar's Draws page ref
 The same screenshots showed the 2025 World Champs draw listed under the 2026 title: the title matcher counted two shared words and ignored the years. And rows whose end is not announced read "ends with the season". Both are fixed, and a Secret Cache with no picture now shows none.
 
 Lesson: the per-section budget was a check that looked like a page check. The limit is on the message, so the budget has to be too.
+
+## 2026-12-10 02:53 EST — Ten /calendar and /draws tweaks: a Double CP flag nobody meant to set, two draw pages, and a guide that never worked (v3.29.0)
+
+Harkirat sent ten tweaks at once, from a screenshot of /calendar's Draws page. The one that looked like a detection bug was not: the 2x CP emoji sat beside only three draws because the old Double CP Y/N field on the draw end-date box was pre-filled No and he had changed it on those three. Double CP is one event for every draw, a sale on the COD Points purchase itself, so the mark moved to the event's own line in a new Sales & Offers section, the Y/N field went (the title says it, as Bulk Paste already read it), and /draw calculator now ignores draw rows. Without that last part, Cold Claws' leftover flag would have kept Double CP live in the calculator after the event ended.
+
+/calendar split its Draws page into New Draws and Returning Draws, each topped by Sales & Offers, with the Secret Cache on Events. His answers arrived out of order with my plan; two of my picks (Secret Cache under New Draws, Sales & Offers also on Events) were his "no", and the code followed his words.
+
+Two deep passes found what the first build missed: the calendar guide's Double CP examples had never worked (the reader needs a CP word and a doubling word, and `Krai BR 2x` has none), the Next Season Draft's staged preview walked the old three pages, `d calendar returning` did not exist, and news triage could still mark a drafted draw row. A sweep of every /calendar page under all 256 filter masks and every /draws page, 1,364 renders, came back clean through Discord's component rules once the checker had been shown to catch a known bad panel.
+
+The lesson for me: I told him the full suite passed when I had read the background wrapper's exit code, which is always 0; the suite had three failures. The suite's own exit line is the only answer.
 
 # Part B — Lessons Ledger (thematic)
 

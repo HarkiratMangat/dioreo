@@ -31,10 +31,11 @@ console.log('  ✓ a live row with no announced end reads end TBA');
     }
     const texts = [];
     const walk = x => { if (Array.isArray(x)) return x.forEach(walk); if (x && typeof x === 'object') { if (x.type === 10) texts.push(x.content); Object.values(x).forEach(walk); } };
-    walk(JSON.parse(JSON.stringify(cal.buildContainer(big, 0, undefined, true, 'all', null, { nowMs: Date.parse('2026-12-10T12:00:00Z') }))));
+    // The Returning Draws page, the long one since New and Returning became two pages (2026-12-10 02:06 EST).
+    walk(JSON.parse(JSON.stringify(cal.buildContainer(big, cal.RETURNING_PAGE, undefined, true, 'all', null, { nowMs: Date.parse('2026-12-10T12:00:00Z') }))));
     const total = texts.reduce((n, t) => n + t.length, 0);
     assert.ok(total <= 4000, `the Draws page holds ${total} characters, over Discord's 4,000`);
-    assert.ok(texts.some(t => /…and \d+ more\. Pick a filter/.test(t)), 'the hidden entries are counted');
+    assert.ok(texts.some(t => /\*\*…and \d+ more\. Pick a filter to see them\.\*\*/.test(t)), 'the hidden entries are counted, in bold');
     assert.ok(!texts.join('\n').split('\n').some(l => /<t:\d*$|<a?:\w*$/.test(l)), 'no line ends inside a timestamp or emoji tag');
     console.log(`  ✓ a 55-draw season's Draws page fits Discord's 4,000 characters (${total})`);
 }

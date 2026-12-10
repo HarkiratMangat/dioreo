@@ -33,7 +33,7 @@ t('each date line is his template: small text, the dot and what happened, then t
     const R = '<t:\\d+:R>', F = '<t:\\d+:f>';
     const date = `\\n> -# ${emojis.blank} ${F}$`;
     assert.match(line(by('New Draw 0')), new RegExp(`^> -# ${emojis.greenDotGlow} \\*\\*Live\\*\\* · \\*\\*Ends\\*\\* ${R}${date}`));
-    assert.match(line(by('New Draw 1')), new RegExp(`^> -# ${emojis.yellowDotGlow} \\*\\*Ending\\*\\* ${R}${date}`), 'leaving soon');
+    assert.match(line(by('New Draw 1')), new RegExp(`^> -# ${emojis.yellowDotGlow} \\*\\*Ending soon\\*\\* ${R}${date}`), 'leaving soon');
     assert.match(line(by('New Draw 2')), new RegExp(`^> -# ${emojis.lightBlueDotGlow} \\*\\*Releasing\\*\\* ${R}${date}`));
     assert.match(line(by('New Draw 3')), new RegExp(`^> -# ${emojis.redDotGlow} \\*\\*Ended\\*\\* ${R}$`), 'ended: no date line');
     assert.match(line(by('New Draw 4')), new RegExp(`^> -# ${emojis.greenDotGlow} \\*\\*Live\\*\\* · since ${R}${date}`), 'no /calendar end date: live, over its start date');
@@ -50,16 +50,29 @@ t('each date line is his template: small text, the dot and what happened, then t
     assert.strictEqual(draws.buildDrawSections([{ title: 'C', date: new Date(now - D), items: [], priceType: 'secretCache', thumbnailUrl: 'https://x/c.png' }])[0].accessory.media.url, 'https://x/c.png');
 });
 
-t('/draws lists each section in release order, whatever order it was stored in (2026-11-08 12:18 EST, his "unsorted is wrong")', () => {
+// Since 2026-12-10 02:06 EST (his "review and fix the organization of draws on the /draws page"): by state, not release order. Live first (by end; with no end, newest first), then upcoming, then undated, then ended; a running Secret Cache before all of them.
+t('/draws lists each section by state, whatever order it was stored in (2026-11-08 his "unsorted is wrong"; 2026-12-10 02:06 EST by state)', () => {
     const doc = { currentSeasonTitle: 'S', newDraws: [], calendar: [], returningDraws: [
         { _id: 'a', title: 'Late Draw', date: new Date(now - 2 * D), items: [] },
         { _id: 'b', title: 'Early Draw', date: new Date(now - 9 * D), items: [] },
         { _id: 'c', title: 'Undated Draw', date: null, items: [] },
         { _id: 'd', title: 'Middle Draw', date: new Date(now - 5 * D), items: [] }] };
     const all = texts(draws.buildContainer(doc, 'returning', 0, 1, true, 0)).join('\n');
-    const order = ['Early Draw', 'Middle Draw', 'Late Draw', 'Undated Draw'].map(t => all.indexOf(t));
+    const order = ['Late Draw', 'Middle Draw', 'Early Draw', 'Undated Draw'].map(t => all.indexOf(t));
     assert.ok(order.every(i => i >= 0) && order.every((v, i) => !i || v > order[i - 1]), `order: ${order}`);
     assert.deepStrictEqual(doc.returningDraws.map(d => d._id), ['a', 'b', 'c', 'd'], 'the stored order is untouched');
+    // Live by when it ends, then upcoming, then ended last; a Secret Cache first, under its own heading with a line after it (2026-12-10 02:06 EST).
+    const cal = (title, s, e) => ({ title, category: 'draw', date: new Date(now + s * D), endDate: new Date(now + e * D) });
+    const doc2 = { currentSeasonTitle: 'S', calendar: [cal('Ends Late', -3, 20), cal('Ends Soon', -3, 5), cal('Done', -20, -2), cal('Coming', 2, 9), cal('Cache', -1, 30)], returningDraws: [], newDraws: [
+        { _id: 'e', title: 'Done', date: new Date(now - 20 * D), items: [] }, { _id: 'l', title: 'Ends Late', date: new Date(now - 3 * D), items: [] },
+        { _id: 'c', title: 'Coming', date: new Date(now + 2 * D), items: [] }, { _id: 's', title: 'Ends Soon', date: new Date(now - 3 * D), items: [] },
+        { _id: 'k', title: 'Cache', date: new Date(now - D), items: [], priceType: 'secretCache' }] };
+    // Two pages: the empty Returning section's note takes a draw's room on each.
+    const built = draws.buildContainer(doc2, 'new', 0, 1, true, 0);
+    const all2 = [built, draws.buildContainer(doc2, 'new', 1, 1, true, 0)].map(c => texts(c).join('\n')).join('\n');
+    const order2 = ['Secret Cache', 'Ends Soon', 'Ends Late', 'Coming', 'Done'].map(t => all2.indexOf(`### ${t}`) >= 0 ? all2.indexOf(`### ${t}`) : all2.indexOf(`## ${emojis.legendary} ${t}`));
+    assert.ok(order2.every(i => i >= 0) && order2.every((v, i) => !i || v > order2[i - 1]), `order: ${order2}`);
+    assert.ok(JSON.stringify(built).includes('"type":14,"spacing":1,"divider":true'), 'a line under the Secret Cache');
 });
 t('a status filter shows one list under /today\'s headings, each draw once', () => {
     const doc = season();
@@ -152,7 +165,8 @@ t('rarity, draw type and the search narrow the list; each group widens within it
     doc.newDraws[0].items = [{ tier: 'epic', name: 'Sickle - Rust' }];
     doc.newDraws[1].priceType = 'legendaryCharacterWeapon';
     doc.newDraws[2].priceType = 'armoryLegendaryCharacter';
-    const shown = (m, query) => texts(draws.buildContainer(doc, 'new', 0, 1, true, m | draws.filterMask('new'), { query })).join('\n');
+    // Every page of the view, since ended draws sort last (2026-12-10 02:06 EST).
+    const shown = (m, query) => [0, 1, 2, 3].map(p => texts(draws.buildContainer(doc, 'new', p, 1, true, m | draws.filterMask('new'), { query })).join('\n')).join('\n');
     assert.ok(shown(256).includes('New Draw 0') && !shown(256).includes('New Draw 3'), 'Epic: only the draw with an Epic item');
     assert.ok(shown(1024).includes('New Draw 1') && shown(1024).includes('New Draw 2') && !shown(1024).includes('New Draw 3'), 'Character: both character types');
     assert.ok(shown(2048).includes('New Draw 2') && !shown(2048).includes('New Draw 1'), 'Armory');
@@ -238,7 +252,7 @@ t('a draw that started before this season says which season it came from, in eit
     const R = '<t:\\d+:R>', F = '<t:\\d+:f>';
     const line = d => draws.drawDateLines(d, { seasonalDoc: doc, nowMs: now });
     assert.match(line(doc.newDraws[0]), new RegExp(`^> -# ${emojis.greenDotGlow} \\*\\*Ongoing\\*\\* since Season 8\\n> -# ${emojis.blank} \\*\\*Ends\\*\\* ${R}\\n> -# ${emojis.blank} ${F}$`));
-    assert.match(line(doc.returningDraws[1]), new RegExp(`^> -# ${emojis.yellowDotGlow} \\*\\*Ongoing\\*\\* since Season 8\\n> -# ${emojis.blank} \\*\\*Ending\\*\\* ${R}\\n> -# ${emojis.blank} ${F}$`), 'leaving soon: yellow, Ending');
+    assert.match(line(doc.returningDraws[1]), new RegExp(`^> -# ${emojis.yellowDotGlow} \\*\\*Ongoing\\*\\* since Season 8\\n> -# ${emojis.blank} \\*\\*Ending soon\\*\\* ${R}\\n> -# ${emojis.blank} ${F}$`), 'leaving soon: yellow, Ending soon');
     assert.match(line(doc.newDraws[3]), new RegExp(`^> -# ${emojis.redDotGlow} \\*\\*Ended\\*\\* ${R}$`), 'an ended one is just Ended');
     assert.match(line(doc.newDraws[4]), /\*\*Live\*\* · since/, 'started this season: unchanged');
     const page = texts(draws.buildContainer(doc, 'new', 0)).join('\n');

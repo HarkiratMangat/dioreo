@@ -61,12 +61,12 @@ const ev = (id, title, date, extra = {}) => ({ _id: id.repeat(24).slice(0, 24), 
 
     await check('Edit Event changes the stored event, same id', async () => {
         h.reset({ calendar: [ev('a', 'Old Event', '2026-11-01T12:00:00.000Z')] });
-        const i = h.modal(`edit_calendar_${'a'.repeat(24)}`, { title: 'New Event', start_date: 'Nov 2 2026', end_date: '', category: 'event', double_cp: 'yes' });
+        const i = h.modal(`edit_calendar_${'a'.repeat(24)}`, { title: 'New 2X CP Event', start_date: 'Nov 2 2026', end_date: '', category: 'event' });
         await cal.editCalendarEvent(i);
         const [e] = h.state.doc.calendar;
         assert.strictEqual(e._id, 'a'.repeat(24));
-        assert.strictEqual(e.title, 'New Event', i.text());
-        assert.strictEqual(e.isDoubleCP, true);
+        assert.strictEqual(e.title, 'New 2X CP Event', i.text());
+        assert.strictEqual(e.isDoubleCP, true, 'the title marks Double CP (2026-12-10 02:32 EST)');
     });
 
     await check('Bulk Add reads the pasted lines', async () => {

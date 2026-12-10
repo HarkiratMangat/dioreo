@@ -35,8 +35,10 @@ t('a long list pages, and every page stays under 40 components', () => {
     for (let p = 0; p < 4; p++) assert.ok(count(V.botLookView(doc(), 'nd', p, NOW)) <= 40);
 });
 t('the staged calendar is drawn by /calendar from the draft rows', () => {
-    const all = texts(V.botLookView(doc(), 'cal', 1, NOW)).join('\n');
+    // The preview walks New Draws, Returning Draws, Events, Modes since 2026-12-10 (Returning became its own /calendar page).
+    const all = texts(V.botLookView(doc(), 'cal', 2, NOW)).join('\n');
     assert.ok(all.includes('Staged Event') && !all.includes('Live Only Event'));
+    assert.ok(texts(V.botLookView(doc(), 'cal', 1, NOW)).join('\n').includes('Staged Draw 100'), 'its second page is the staged Returning Draws');
 });
 t('with /draws missing from the client it falls back to the compact list', () => {
     const saved = require('../bot/clients').clients.public;

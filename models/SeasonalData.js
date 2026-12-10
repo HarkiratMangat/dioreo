@@ -77,7 +77,9 @@ const SeasonalDataSchema = new mongoose.Schema({
         // A sale (season-auto-draft, 2026-12-06 19:58 EST; his pick of option B): an event row that wears the percent-seal sale emoji on /calendar and /today, as a Double CP row wears 2X CP.
         isSale: { type: Boolean, default: false },
         // An offer (2026-12-09 20:49 EST, Harkirat: "use the % badge for \"offers\" and the cp on fire emoji for \"sales\". so table tactic, the bundle, etc are \"offers\""): an event row that wears the % badge, where a sale (a discount event like 12 Days of Deals) wears the CP-on-fire emoji. At most one of the two.
-        isOffer: { type: Boolean, default: false }
+        isOffer: { type: Boolean, default: false },
+        // The draw a sale or offer is for, from /manage's Section box ("sale: <draw>"); empty = for everything (bot-tweaks, 2026-12-10 02:05 EST, utils/salesOffers.js).
+        forDraw: { type: String, default: '' }
     }],
 
     // Per-page /calendar banners (added 2026-07-31 17:20 EDT, the notes file follow-up) -- ONE banner per page (Draws/Events/Playlists), independently settable via /manage's Calendar "Banners" action. Re-hosted through utils/calendarBannerCache.js (same Cloudinary caching philosophy as draw thumbnails/patch images). Blank/'' = show nothing for that page, not a placeholder.
@@ -134,6 +136,7 @@ const SeasonalDataSchema = new mongoose.Schema({
             isDoubleCP: { type: Boolean, default: false },
             isSale: { type: Boolean, default: false }, // see the live calendar's isSale (2026-12-06 19:58 EST)
             isOffer: { type: Boolean, default: false }, // see the live calendar's isOffer
+            forDraw: { type: String, default: '' }, // see the live calendar's forDraw
             newsSource: { type: new mongoose.Schema({ channelId: String, messageId: String, rank: Number, dated: Boolean, carried: Boolean, noEnd: Boolean, sig: String }, { _id: false }), default: undefined }, // news triage's own rows (2026-11-04 23:59 EST, utils/newsTriage/draftMerge.js): which post wrote it, how good a source, and what it wrote, so a later post may update it and a row he edited is left alone. Draft only: Promote to Live copies into the live lists, whose schema has no such field, so it is dropped there.
         }],
         drawsBannerUrl: { type: String, default: '' },

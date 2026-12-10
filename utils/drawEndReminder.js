@@ -117,31 +117,37 @@ function drawForEndCustomId(seasonalDoc, customId) {
     return draws.find(d => key(d.title).startsWith(wanted)) || null;
 }
 
-// The launch-day notice (season-auto-draft, 2026-12-06 20:00 EST; his ask 2026-12-06 13:26 EST: "this would send me the 'needs you eyes' notification, right?", and it did not): on the first daily run after a season starts, when its battle pass end is TBD or equals the Ranked end (what the run pre-fills for a second battle pass inside one Ranked season), ask him to confirm it in-game. Once per season start.
-function seasonEndToConfirm(doc, nowMs = Date.now(), sentFor = '') {
+// The launch-day notice (season-auto-draft, 2026-12-06 20:00 EST; his ask 2026-12-06 13:26 EST: "this would send me the 'needs you eyes' notification, right?", and it did not): on the first daily run after a season starts, when its battle pass end is TBD or equals the Ranked end (what the run pre-fills for a second battle pass inside one Ranked season), ask him to confirm it in-game. Once per season start. 🔄 Since 2026-12-10 02:05 EST (Harkirat 2026-12-10 00:48 EST: "wasnt i supposed to get a notification in 'needs my eyes' channel to double check the season end date officially in game after it went live? i never got that"): it asks EVERY season, whatever the end reads (Season 11's was a real date, one day early), and it goes the moment the season is promoted (`onPromote`, utils/autoPromote.js), not at the next 00:05 UTC run: Season 11 went live at 02:41 UTC, after that day's run. The daily run still sends it on launch day if the promote's notice did not go.
+function seasonEndToConfirm(doc, nowMs = Date.now(), sentFor = '', { onPromote = false } = {}) {
     if (!doc?.bpStart) return null;
     const start = new Date(doc.bpStart).getTime();
-    if (nowMs < start || nowMs - start > 36 * 60 * 60 * 1000 || sentFor === new Date(start).toISOString()) return null;
+    if (sentFor === new Date(start).toISOString()) return null;
+    if (!onPromote && (nowMs < start || nowMs - start > 36 * 60 * 60 * 1000)) return null;
     const sameDay = (a, b) => a && b && new Date(a).toISOString().slice(0, 10) === new Date(b).toISOString().slice(0, 10);
     if (doc.bpEndTBD || !doc.bpEnd) return { start, text: 'is **TBD**' };
-    if (sameDay(doc.bpEnd, doc.rankEnd)) return { start, text: `reads **<t:${Math.floor(new Date(doc.bpEnd).getTime() / 1000)}:D>**, the Ranked end (pre-filled)` };
-    return null;
+    const t = Math.floor(new Date(doc.bpEnd).getTime() / 1000);
+    if (sameDay(doc.bpEnd, doc.rankEnd)) return { start, text: `reads **<t:${t}:f>** (<t:${t}:R>), the same day as the Ranked end, which may have been pre-filled` };
+    return { start, text: `reads **<t:${t}:f>** (<t:${t}:R>)` };
 }
 
-// Never throws: a failed DM is logged and retried on the next run, since nothing is marked reminded until the DM has gone.
-async function runDrawEndReminders(client) {
+// Never throws: a failed DM is logged and retried on the next run, since nothing is marked reminded until the DM has gone. The launch notice itself, sent at most once per season (BotControls.launchNoticeFor). Never throws.
+async function sendLaunchNotice(client, { onPromote = false } = {}) {
     try {
         const SeasonalData = require('../models/SeasonalData');
         const BotControls = require('../models/BotControls');
         const doc = await SeasonalData.findOne({ docType: 'global' }).lean();
         const bc = await BotControls.findById('global', { launchNoticeFor: 1 }).lean();
-        const due = seasonEndToConfirm(doc, Date.now(), bc?.launchNoticeFor || '');
-        if (due) {
-            const { emojis } = require('./emojiMap');
-            await require('./ownerInbox').postOwnerNotice(client, { flags: 32768, components: [{ type: 17, components: [{ type: 10, content: `### ${emojis.warn} ${doc.currentSeasonTitle || 'The new season'} is live\nConfirm the Battle Pass end in-game: it ${due.text}. Change it in **/manage season titles** if the game says otherwise.` }] }] });
-            await BotControls.updateOne({ _id: 'global' }, { $set: { launchNoticeFor: new Date(due.start).toISOString() } }, { upsert: true });
-        }
-    } catch (error) { console.error(`Launch-day season end notice failed (will retry next run): ${error?.message || 'Unknown error'}`); }
+        const due = seasonEndToConfirm(doc, Date.now(), bc?.launchNoticeFor || '', { onPromote });
+        if (!due) return false;
+        const { emojis } = require('./emojiMap');
+        await require('./ownerInbox').postOwnerNotice(client, { flags: 32768, components: [{ type: 17, components: [{ type: 10, content: `### ${emojis.warn} ${doc.currentSeasonTitle || 'The new season'} is live\nConfirm the Battle Pass end in-game: it ${due.text}. Change it in **/manage season titles** if the game says otherwise.` }] }] });
+        await BotControls.updateOne({ _id: 'global' }, { $set: { launchNoticeFor: new Date(due.start).toISOString() } }, { upsert: true });
+        return true;
+    } catch (error) { console.error(`Launch-day season end notice failed (will retry next run): ${error?.message || 'Unknown error'}`); return false; }
+}
+// Never throws: a failed DM is logged and retried on the next run, since nothing is marked reminded until the DM has gone.
+async function runDrawEndReminders(client) {
+    await sendLaunchNotice(client);
     return runDrawEndRemindersInner(client);
 }
 
@@ -163,4 +169,4 @@ async function runDrawEndRemindersInner(client) {
     }
 }
 
-module.exports = { seasonEndToConfirm, drawsNeedingEndDate, reminderComponents, drawForEndCustomId, drawEndCustomId, drawsOnMessage, isReminderMessage, refreshReminderMessage, calendarRowFor, runDrawEndReminders, msUntilNextDailyRun};
+module.exports = { seasonEndToConfirm, sendLaunchNotice, drawsNeedingEndDate, reminderComponents, drawForEndCustomId, drawEndCustomId, drawsOnMessage, isReminderMessage, refreshReminderMessage, calendarRowFor, runDrawEndReminders, msUntilNextDailyRun};

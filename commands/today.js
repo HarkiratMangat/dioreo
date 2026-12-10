@@ -50,12 +50,13 @@ function drawTier(seasonalDoc, title) {
 
 // Every draw, event and playlist this season, with where it stands now. `types` (a Set of 'draw' | 'event' | 'playlist', or null for all) is /calendar's type filter narrowing its Today page (his option C, 12:25 EDT). Emoji are looked up per call, never at load (scripts/checkEmojiCaptures.js).
 function collectEntries(seasonalDoc, nowMs, types = null) {
-    const { entryState, getDrawSectionEntries } = require('./calendar');
+    const { entryState, getDrawSectionEntries, showsDoubleCp } = require('./calendar');
     const out = [];
     const add = (event, type, icon, kind) => {
         if (types && !types.has(type)) return;
         const { state, startMs, endMs } = entryState(event, seasonalDoc, nowMs);
-        out.push({ title: event.title, type, icon, kind, state, startMs, endMs });
+        // The marks named() reads (2026-12-10 02:05 EST): they were never copied here, so /today showed none; Double CP shows on the event row only (commands/calendar.js showsDoubleCp).
+        out.push({ title: event.title, type, icon, kind, state, startMs, endMs, isDoubleCP: showsDoubleCp(event), isSale: Boolean(event.isSale), isOffer: Boolean(event.isOffer) });
     };
     for (const e of getDrawSectionEntries(seasonalDoc)) {
         const returning = e.drawType === 'returning';

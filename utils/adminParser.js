@@ -288,7 +288,11 @@ function extractDoubleCp(rawTitle) {
     return { title: rawTitle, isDoubleCP: false };
 }
 
-// Shared by both bulk-entry grammars below (bulleted and bulletless) -- takes the already-isolated prefix letter (or undefined) and the entry's raw body text ("M/D - M/D | Title"), returns a finished event object or null for anything malformed. Pulled out 2026-08-22 19:47 EDT when the bulletless grammar was added, so there is exactly one place that knows how to turn "prefix + body" into an event, not two copies to keep in sync.
+// Shared by both bulk-entry grammars below (bulleted and bulletless) -- takes the already-isolated prefix letter (or undefined) and the entry's raw body text ("M/D - M/D | Title"), returns a finished event object or null for anything malformed. Pulled out 2026-08-22 19:47 EDT when the bulletless grammar was added, so there is exactly one place that knows how to turn "prefix + body" into an event, not two copies to keep in sync. Whether a calendar title names a Double CP event, by the same two-part marker Bulk Paste reads (2026-12-10 02:32 EST: the Add / Edit Event boxes lost their "Double CP Event? (Y/N)" field on Harkirat's "yes"; that field, pre-filled No on the draw end-date box, is how three draw rows came to be flagged).
+function titleIsDoubleCp(title) {
+    return extractDoubleCp(String(title || '')).isDoubleCP;
+}
+
 function buildCalendarEventFromParts(prefixChar, rawEntry) {
     const entry = (rawEntry || '').trim();
     if (!entry) return null;
@@ -737,4 +741,4 @@ function formatLoadoutsAsBulkText(loadouts) {
     }).join('\n\n');
 }
 
-module.exports = { PLACEHOLDER_IMAGE, gunsmithCodeProblem, toTitleCase, resolveTier, parseAdminDate, parseAdminEndDate, endDayOf, formatAdminEndDate, parseAdminDateRange, parseReleaseDateTime, parseItemLine, parseBulkDrawList, parseBulkEvents, formatDrawsAsBulkText, formatAdminDate, formatReleaseDateTime, parseLoadoutBadges, loadoutBadgeTokens, parseBulkLoadoutList, splitTitleDate, formatCalendarAsBulkText, formatPatchNotesAsText, formatLoadoutsAsBulkText, correctGunsmithCode, correctAttachmentName, normalizeWeaponName, orderAttachmentsBySlot, normalizeCalendarCategory, guessCalendarCategory };
+module.exports = { titleIsDoubleCp, PLACEHOLDER_IMAGE, gunsmithCodeProblem, toTitleCase, resolveTier, parseAdminDate, parseAdminEndDate, endDayOf, formatAdminEndDate, parseAdminDateRange, parseReleaseDateTime, parseItemLine, parseBulkDrawList, parseBulkEvents, formatDrawsAsBulkText, formatAdminDate, formatReleaseDateTime, parseLoadoutBadges, loadoutBadgeTokens, parseBulkLoadoutList, splitTitleDate, formatCalendarAsBulkText, formatPatchNotesAsText, formatLoadoutsAsBulkText, correctGunsmithCode, correctAttachmentName, normalizeWeaponName, orderAttachmentsBySlot, normalizeCalendarCategory, guessCalendarCategory };

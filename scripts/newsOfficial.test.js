@@ -66,7 +66,8 @@ t('Double CP is read off the official wording, sales are flagged rows, and the d
     const manage = require('../commands/manage');
     const count = m => m.toJSON().components.length;
     assert.strictEqual(count(manage.buildCalendarAddModal({ title: 'X Draw', noDoubleCp: true })), 4);
-    assert.strictEqual(count(manage.buildCalendarAddModal({ title: 'X Event' })), 5, 'the ordinary box still asks');
+    // No box asks Double CP since 2026-12-10 02:33 EST: the title says it.
+    assert.strictEqual(count(manage.buildCalendarAddModal({ title: 'X Event' })), 4, 'no box asks Double CP');
     assert.strictEqual(count(manage.buildEditCalendarModal({ title: 'X Draw', date: D('2026-12-10') }, 'id', { noDoubleCp: true })), 4);
     const ready = require('../utils/emojiReady');
     assert.ok(!ready('<a:Sale:0>') && ready('<a:2xCP:1568447712368525312>'), 'a stand-in emoji id is never drawn');

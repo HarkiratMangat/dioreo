@@ -364,8 +364,10 @@ function botLookView(doc, kind, page = 0, nowMs = Date.now()) {
     let pg = Math.max(0, Number(page) || 0), pages, drawn;
     try {
         if (key === 'cal') {
-            pages = 3; pg = Math.min(pg, 2);
-            drawn = cmd.buildContainer(pd, pg, undefined, true, 'all', undefined, { nowMs: at });
+            // /calendar's timeline pages in pager order: New Draws, Returning Draws (page 4 since 2026-12-10 02:45 EST), Events, Modes. It walked pages 0-2 and so never showed Returning once that became its own page.
+            const CAL_PAGES = [0, cmd.RETURNING_PAGE ?? 4, 1, 2];
+            pages = CAL_PAGES.length; pg = Math.min(pg, pages - 1);
+            drawn = cmd.buildContainer(pd, CAL_PAGES[pg], undefined, true, 'all', undefined, { nowMs: at });
         } else {
             const first = cmd.buildContainer(pd, key === 'nd' ? 'new' : 'returning', 0, undefined, true, key === 'nd' ? 1 : 2, { nowMs: at });
             pages = pageOf(first[0]?.components);

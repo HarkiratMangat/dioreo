@@ -51,3 +51,5 @@ Mongoose only persists fields **declared in the schema**. Several past bugs were
 
 ## `ColorCache` — colours for someone who is not a user (added 2026-10-19 11:30 EDT)
 `models/ColorCache.js` holds what the View Colors right-click worked out from a non-user's image, keyed by `utils/colorCache.js`'s `cacheKey` (a SHA-256 of the field stem and Discord's asset hash). ⚠️ **It must never gain a user id or name field**: the anonymity is the reason it exists, and PRIVACY.md §2.2 promises it; `scripts/rightClickCommands.test.js` fails if a `discord`/`user` path appears. `createdAt` carries a 30-day TTL that a later view does not refresh (`$setOnInsert`).
+
+- **`calendar[].forDraw`** (2026-12-10 02:53 EST, v3.29.0), on the live and draft calendar schemas: the draw a sale or offer is for, from /manage's Section box (`sale: <draw>`); empty means it is for everything. Read by `utils/salesOffers.js`. Paste keeps it, Promote copies it.

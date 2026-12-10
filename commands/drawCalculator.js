@@ -424,7 +424,8 @@ function clampFocus(focus, bannerCount) {
 // CALENDAR DETECTION -- unchanged from the single-draw panel; entitlements are basket-wide now, not per-draw, so this still applies exactly as before.
 // ==========================================
 function isDoubleCPEventLive(entry, seasonalDoc, nowMs) {
-    if (!entry || !entry.isDoubleCP) return false;
+    // A draw row is never the Double CP event (2026-12-10 02:32 EST): the old Y/N field on the draw end-date box flagged three, and Cold Claws' row runs past the event's end.
+    if (!entry || !entry.isDoubleCP || entry.category === 'draw') return false;
     if (entry.isOngoing) {
         if (seasonalDoc.bpEndTBD) return true;
         return !seasonalDoc.bpEnd || new Date(seasonalDoc.bpEnd).getTime() > nowMs;

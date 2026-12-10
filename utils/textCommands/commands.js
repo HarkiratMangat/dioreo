@@ -72,8 +72,8 @@ const TEXT_COMMANDS = [
         name: 'calendar', helpWord: 'calendar', shown: ['cal', 'c', 'schedule', 'sched'], icon: 'calendar', slash: 'calendar', words: ['calendar', 'cal', 'c', 'schedule', 'sched', 'events', 'ev', 'playlists', 'modes', 'gamemode', 'gm'],
         presets: { events: { page: 'events' }, ev: { page: 'events' }, playlists: { page: 'playlists' }, modes: { page: 'playlists' }, gamemode: { page: 'playlists' }, gm: { page: 'playlists' } },
         options: [
-            { name: 'page', values: [{ value: 'draws', aliases: ['draws', 'd'] }, { value: 'events', aliases: ['events', 'ev', 'e'] }, { value: 'playlists', aliases: ['playlists', 'modes', 'pl', 'm', 'gamemode', 'gm'] }] },
-            // `new` is Active here (answer 2: `d calendar modes new` = Playlists & Modes, Active Now); it never works on its own.
+            { name: 'page', values: [{ value: 'draws', aliases: ['draws', 'd'] }, { value: 'returning', aliases: ['returning', 'return', 'ret'] }, { value: 'events', aliases: ['events', 'ev', 'e'] }, { value: 'playlists', aliases: ['playlists', 'modes', 'pl', 'm', 'gamemode', 'gm'] }] },
+            // `draws` opens New Draws and `returning` Returning Draws since 2026-12-10 02:37 EST (the two became separate /calendar pages). `new` is Active here (answer 2: `d calendar modes new` = Playlists & Modes, Active Now); it never works on its own.
             { name: 'filter', values: [{ value: 'over', aliases: ['past', 'ended', 'end', 'over', 'old'] }, { value: 'live', aliases: ['active', 'live', 'l', 'now', 'current', 'new'] }, { value: 'soon', aliases: ['upcoming', 'u', 'soon', 'next', 'future', 'up', 'pending'] }] },
         ],
     },
