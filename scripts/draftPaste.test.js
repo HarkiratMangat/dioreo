@@ -85,7 +85,8 @@ const tokenIn = (i, verb) => (i.text().match(new RegExp(`mng_ss\\|${verb}\\|([0-
         assert.deepStrictEqual(h.state.doc.draft.calendar.map(r => r.title), ['Anniversary', 'Gun Game']);
         await handleSeasonPanelInteraction(h.modal('mng_ss|dcaddm', { title: 'Holiday Hunt', start_date: 'December 20 2026', end_date: '', category: 'event', double_cp: 'yes' }));
         const hol = h.state.doc.draft.calendar.find(r => r.title === 'Holiday Hunt');
-        assert.ok(hol && hol.isOngoing && hol.isDoubleCP, JSON.stringify(h.state.doc.draft.calendar));
+        // Double CP comes from the title since 2026-12-10 02:32 EST, so a typed field no longer sets it.
+        assert.ok(hol && hol.isOngoing && !hol.isDoubleCP, JSON.stringify(h.state.doc.draft.calendar));
         const dup = h.modal('mng_ss|dcaddm', { title: 'Holiday Hunt', start_date: 'December 21 2026', end_date: '', category: 'event', double_cp: '' });
         await handleSeasonPanelInteraction(dup);
         assert.ok(dup.text().includes('already staged'), 'a second copy is refused');

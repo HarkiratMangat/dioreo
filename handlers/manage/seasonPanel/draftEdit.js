@@ -120,7 +120,7 @@ function calendarRemoveModal(doc, page = 0) {
     const pick = all.slice(from, from + 25);
     return { title: 'Remove Draft Calendar Rows', custom_id: V.ID('dcrmm'), components: [{ type: 18, label: 'Rows to remove', description: 'Revert brings them back.', component: require('../../../utils/formChoice').asChoice({ type: 3, custom_id: 'pick', required: true, min_values: 1, max_values: Math.max(1, pick.length), options: pick.map(({ r, key }) => ({ label: String(r.title || '(untitled)').slice(0, 100), value: key, description: `${r.category || 'event'} · ${r.date ? new Date(r.date).toISOString().slice(0, 10) : 'no date'}`.slice(0, 100) })) }) }] };
 }
-// One row from the Add / Edit pop-up (commands/manage.js's calendar boxes: title, start_date, end_date, category, double_cp). Blank end = All Season; TBD = no end yet, as the live calendar box reads it.
+// One row from the Add / Edit pop-up (commands/manage.js's calendar boxes: title, start_date, end_date, category; Double CP from the title since 2026-12-10 02:32 EST). Blank end = All Season; TBD = no end yet, as the live calendar box reads it.
 function rowFromFields(interaction) {
     const { parseAdminDate, parseAdminEndDate, normalizeCalendarCategory } = require('../../../utils/adminParser');
     const title = field(interaction, 'title').trim();
@@ -134,7 +134,7 @@ function rowFromFields(interaction) {
     // "sale" / "offer" in the Section box, as the live calendar box reads it (2026-12-09 20:49 EST): the box prefills them, so an edit that left the word alone keeps the emoji.
     const cat = field(interaction, 'category');
     const { isSale, isOffer, forDraw } = require('../../../utils/salesOffers').readSectionBox(cat);
-    return { row: { title, date: start, endDate: end, isOngoing: ongoing, category: isSale || isOffer ? 'event' : normalizeCalendarCategory(cat, title), isDoubleCP: /^y/i.test(field(interaction, 'double_cp').trim()), isSale, isOffer, forDraw } };
+    return { row: { title, date: start, endDate: end, isOngoing: ongoing, category: isSale || isOffer ? 'event' : normalizeCalendarCategory(cat, title), isDoubleCP: !/^\s*d/i.test(cat) && require('../../../utils/adminParser').titleIsDoubleCp(title), isSale, isOffer, forDraw } };
 }
 
 // ---------- one draft draw ----------

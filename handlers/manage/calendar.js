@@ -33,8 +33,8 @@ async function addCalendarEvent(interaction) {
     // "offer" is an event row that wears the % badge (2026-12-09 20:49 EST); a sale wears the CP-on-fire emoji. "sale: <draw>" ties it to one draw (2026-12-10 02:05 EST, utils/salesOffers.js).
     const { isSale, isOffer, forDraw } = require('../../utils/salesOffers').readSectionBox(catText);
     const category = isSale || isOffer ? 'event' : normalizeCalendarCategory(catText, title);
-    // Lenient Y/N parse (added for /draw calculator's 2X detection) -- blank or anything not starting with "y" is No, matching the modal's own "blank = No" placeholder.
-    const isDoubleCP = /^y/i.test(optionalField(interaction, 'double_cp')?.trim() || '');
+    // Double CP comes from the title since 2026-12-10 02:32 EST (the Y/N field is gone); a draw row never is one.
+    const isDoubleCP = category !== 'draw' && require('../../utils/adminParser').titleIsDoubleCp(title);
 
     const result = await commitSet(
         [{ type: 'calendar.add', payload: { title, date: startDate, endDate, isOngoing, category, isDoubleCP, isSale, isOffer, forDraw } }],
@@ -78,9 +78,8 @@ async function editCalendarEvent(interaction, opts = null) {
         const catText = interaction.fields.getTextInputValue('category') || '';
         const { isSale, isOffer, forDraw } = require('../../utils/salesOffers').readSectionBox(catText);
         const category = isSale || isOffer ? 'event' : normalizeCalendarCategory(catText, title);
-        // A box with no Double CP field (the draw end-date prompt) keeps the row's own flag.
-        const cpTyped = optionalField(interaction, 'double_cp');
-        const isDoubleCP = cpTyped === null ? Boolean(targetEvent.isDoubleCP) : /^y/i.test(cpTyped.trim());
+        // Double CP from the title since 2026-12-10 02:32 EST: a title that says it, or the row's own flag while the title is unchanged; a draw row never is one, so saving one clears the flag the old Y/N field left on it.
+        const isDoubleCP = category !== 'draw' && (require('../../utils/adminParser').titleIsDoubleCp(title) || (title === targetEvent.title && Boolean(targetEvent.isDoubleCP)));
 
         const result = await commitSet(
             [{ type: 'calendar.edit', target: { elementId: targetId },
