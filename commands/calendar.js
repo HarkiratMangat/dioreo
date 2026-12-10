@@ -1,7 +1,7 @@
 // ==========================================
 // COMMAND: EVENT CALENDAR SCHEDULE
 // ==========================================
-// ARCHITECTURE: 3 separate pages (Draws / Events / Playlists-Modes), walked by a looping pager with a filter dropdown under it (2026-10-21; it replaced the Draws / Events / Modes buttons) -- see buildCalendarPager and buildFilterRow below. Includes a defensive char-budget safety net per section (SECTION_CHAR_BUDGET) since a bulk-imported list could otherwise overflow a single Text Display's 4000-char cap.
+// ARCHITECTURE: separate pages (Today / New Draws / Returning Draws / Events / Playlists-Modes since 2026-12-10; Draws / Events / Playlists-Modes before), walked by a looping pager with a filter dropdown under it (2026-10-21; it replaced the Draws / Events / Modes buttons) -- see buildCalendarPager and buildFilterRow below. Includes a defensive char-budget safety net per section (SECTION_CHAR_BUDGET) since a bulk-imported list could otherwise overflow a single Text Display's 4000-char cap.
 
 const BOT_EMOJI = require('../utils/emojiMap'); // the bot's own status glyphs, read when the message is sent (bot-wide glyph sweep, 2026-10-20 12:49 EDT)
 const { SlashCommandBuilder } = require('discord.js');
@@ -180,7 +180,7 @@ function buildSectionComponent(headingLine, entries, seasonalDoc, collapseEnded 
     return { type: 10, content: `${headingLine}\n${body}` };
 }
 
-// The three pages, in pager order. `emojiKey` is a NAME looked up in `emojis` at render time, never the emoji value: this table is module-level, and a value captured here would keep the PROD id the dev bot cannot show (scripts/checkEmojiCaptures.js, 2026-08-07). The heading for page 2 reads "Game Modes"; the filter calls it "Playlists & Modes", his wording. Since 2026-12-10 02:05 EST (his ask: "separate draws into their own pages for new/returning draws"): page 0 is New Draws and page 4 Returning Draws, numbered so every posted custom_id keeps its page (calpage_0 was the old Draws page, and lands on New Draws).
+// The pages, in pager order (PAGE_ORDER). `emojiKey` is a NAME looked up in `emojis` at render time, never the emoji value: this table is module-level, and a value captured here would keep the PROD id the dev bot cannot show (scripts/checkEmojiCaptures.js, 2026-08-07). The heading for page 2 reads "Game Modes"; the filter calls it "Playlists & Modes", his wording. Since 2026-12-10 02:05 EST (his ask: "separate draws into their own pages for new/returning draws"): page 0 is New Draws and page 4 Returning Draws, numbered so every posted custom_id keeps its page (calpage_0 was the old Draws page, and lands on New Draws).
 const PAGE_DEFS = [
     { page: 0, label: 'New Draws', emojiKey: 'newDraws' },
     { page: 1, label: 'Events', emojiKey: 'events' },
