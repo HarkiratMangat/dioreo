@@ -96,18 +96,13 @@ function compareEntries(seasonalDoc, nowMs) {
     };
 }
 
-// A sale or offer row (2026-12-06, split 2026-12-09): an event row with either mark.
-const isSaleRow = e => Boolean((e.isSale || e.isOffer) && e.category !== 'draw' && e.category !== 'playlist');
+// A sale or offer row (2026-12-06, split 2026-12-09), and since 2026-12-10 02:24 EST a Double CP event row too: they are listed together under Sales & Offers on the draw pages.
+const isSaleRow = e => Boolean((e.isSale || e.isOffer || e.isDoubleCP) && e.category !== 'draw' && e.category !== 'playlist');
 const isDrawEntry = e => e.category === 'draw' || Boolean(e.drawType);
 
-// DOUBLE CP IS ONE EVENT FOR EVERY DRAW (bot-tweaks, 2026-12-10 02:05 EST; Harkirat 2026-12-10 00:48 EST: "notice how it's only stated beside some of the draws? even tho it's still currently active"). Season 11's "2X COD Points Event" row (11/12 - 12/21) is the event; news triage had also flagged three draw rows, so only those wore the mark. While a Double CP row that is not a draw row is live, every live draw wears it. /draw calculator already treated it basket-wide (commands/drawCalculator.js isDoubleCPEventLive).
-function doubleCpLive(seasonalDoc, nowMs) {
-    return (seasonalDoc.calendar || []).some(e => e.isDoubleCP && e.category !== 'draw' && entryState(e, seasonalDoc, nowMs).state === 'live');
-}
-function showsDoubleCp(event, seasonalDoc, nowMs, state = entryState(event, seasonalDoc, nowMs).state) {
-    if (event.isDoubleCP) return true;
-    // Not a Secret Cache: it is earned in play, never bought with CP.
-    return isDrawEntry(event) && event.priceType !== 'secretCache' && state === 'live' && doubleCpLive(seasonalDoc, nowMs);
+// DOUBLE CP IS ONE EVENT FOR EVERY DRAW (Harkirat 2026-12-10 01:56 EST: "every draw because the double cp sale is on the direct cod points purchase itself"). So the 2X CP emoji sits on the Double CP event's own line in Sales & Offers, which tops the same page as the draws (his 02:23 EST: "you dont need to put the 2x cp emoji beside every draw ... just put it beside the 2x cp line in the sales/offers section"), and never beside a draw: news triage had flagged three draw rows, so only those wore it and the rest looked left out. /draw calculator reads the same live row (commands/drawCalculator.js findLiveDoubleCPEntry).
+function showsDoubleCp(event) {
+    return Boolean(event.isDoubleCP) && !isDrawEntry(event);
 }
 
 // The live or upcoming sale and offer rows tied to one draw (utils/salesOffers.js saleDrawTitle).
@@ -136,8 +131,8 @@ function buildEntryLine(event, seasonalDoc, nowMs = Date.now()) {
     else text = `**Live** · ends ${seasonalDoc.bpEndTBD ? 'TBD' : 'with the season'}`;
     const dot = state === 'live' ? emojis.greenDotGlow : state === 'over' ? emojis.redDotGlow : emojis.lightBlueDotGlow;
     // A Double CP row wears the 2X CP emoji (2026-11-11 22:03 EST, Harkirat: "add the emoji beside the calendar event as well"), read at render time so each bot shows its own copy.
-    // Since 2026-12-10 02:05 EST a live draw also wears it while a Double CP event runs (showsDoubleCp above).
-    const cp = showsDoubleCp(event, seasonalDoc, nowMs, state) && emojis.doubleCp ? ` ${emojis.doubleCp}` : '';
+    // Only on the Double CP event's own row since 2026-12-10 02:05 EST a live draw also wears it while a Double CP event runs (showsDoubleCp above).
+    const cp = showsDoubleCp(event) && emojis.doubleCp ? ` ${emojis.doubleCp}` : '';
     // A draw wears the badge of a sale or offer running for it, and the sale's line names its draw (2026-12-10 02:05 EST, utils/salesOffers.js).
     const forThis = isDrawEntry(event) && state === 'live' ? salesForDraw(event, seasonalDoc, nowMs) : [];
     const target = isSaleRow(event) ? require('../utils/salesOffers').saleDrawTitle(event, seasonalDoc) : '';

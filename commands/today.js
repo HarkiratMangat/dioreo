@@ -55,8 +55,8 @@ function collectEntries(seasonalDoc, nowMs, types = null) {
     const add = (event, type, icon, kind) => {
         if (types && !types.has(type)) return;
         const { state, startMs, endMs } = entryState(event, seasonalDoc, nowMs);
-        // The marks named() reads (2026-12-10 02:05 EST): they were never copied here, so /today showed none; Double CP now follows the live event (commands/calendar.js showsDoubleCp).
-        out.push({ title: event.title, type, icon, kind, state, startMs, endMs, isDoubleCP: showsDoubleCp(event, seasonalDoc, nowMs, state), isSale: Boolean(event.isSale), isOffer: Boolean(event.isOffer) });
+        // The marks named() reads (2026-12-10 02:05 EST): they were never copied here, so /today showed none; Double CP shows on the event row only (commands/calendar.js showsDoubleCp).
+        out.push({ title: event.title, type, icon, kind, state, startMs, endMs, isDoubleCP: showsDoubleCp(event), isSale: Boolean(event.isSale), isOffer: Boolean(event.isOffer) });
     };
     for (const e of getDrawSectionEntries(seasonalDoc)) {
         const returning = e.drawType === 'returning';
