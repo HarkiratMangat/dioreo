@@ -130,8 +130,7 @@ function buildEntryLine(event, seasonalDoc, nowMs = Date.now()) {
     else if (!event.isOngoing) text = '**Live** · end TBA';
     else text = `**Live** · ends ${seasonalDoc.bpEndTBD ? 'TBD' : 'with the season'}`;
     const dot = state === 'live' ? emojis.greenDotGlow : state === 'over' ? emojis.redDotGlow : emojis.lightBlueDotGlow;
-    // A Double CP row wears the 2X CP emoji (2026-11-11 22:03 EST, Harkirat: "add the emoji beside the calendar event as well"), read at render time so each bot shows its own copy.
-    // Only on the Double CP event's own row since 2026-12-10 02:05 EST a live draw also wears it while a Double CP event runs (showsDoubleCp above).
+    // A Double CP row wears the 2X CP emoji (2026-11-11 22:03 EST, Harkirat: "add the emoji beside the calendar event as well"), read at render time so each bot shows its own copy. Only on the Double CP event's own row since 2026-12-10 02:05 EST a live draw also wears it while a Double CP event runs (showsDoubleCp above).
     const cp = showsDoubleCp(event) && emojis.doubleCp ? ` ${emojis.doubleCp}` : '';
     // A draw wears the badge of a sale or offer running for it, and the sale's line names its draw (2026-12-10 02:05 EST, utils/salesOffers.js).
     const forThis = isDrawEntry(event) && state === 'live' ? salesForDraw(event, seasonalDoc, nowMs) : [];
@@ -181,8 +180,7 @@ function buildSectionComponent(headingLine, entries, seasonalDoc, collapseEnded 
     return { type: 10, content: `${headingLine}\n${body}` };
 }
 
-// The three pages, in pager order. `emojiKey` is a NAME looked up in `emojis` at render time, never the emoji value: this table is module-level, and a value captured here would keep the PROD id the dev bot cannot show (scripts/checkEmojiCaptures.js, 2026-08-07). The heading for page 2 reads "Game Modes"; the filter calls it "Playlists & Modes", his wording.
-// Since 2026-12-10 02:05 EST (his ask: "separate draws into their own pages for new/returning draws"): page 0 is New Draws and page 4 Returning Draws, numbered so every posted custom_id keeps its page (calpage_0 was the old Draws page, and lands on New Draws).
+// The three pages, in pager order. `emojiKey` is a NAME looked up in `emojis` at render time, never the emoji value: this table is module-level, and a value captured here would keep the PROD id the dev bot cannot show (scripts/checkEmojiCaptures.js, 2026-08-07). The heading for page 2 reads "Game Modes"; the filter calls it "Playlists & Modes", his wording. Since 2026-12-10 02:05 EST (his ask: "separate draws into their own pages for new/returning draws"): page 0 is New Draws and page 4 Returning Draws, numbered so every posted custom_id keeps its page (calpage_0 was the old Draws page, and lands on New Draws).
 const PAGE_DEFS = [
     { page: 0, label: 'New Draws', emojiKey: 'newDraws' },
     { page: 1, label: 'Events', emojiKey: 'events' },
@@ -362,8 +360,7 @@ function buildContainer(seasonalDoc, page = 0, accentColor = PRESET_ACCENT, isEp
     const saleEmoji = require('../utils/emojiReady')(emojis.sale) ? emojis.sale : emojis.events;
 
     if (safePage === 0 || safePage === RETURNING_PAGE) {
-        // 🔄 2026-12-10 02:11 EST (his answer, 2026-12-10 01:55 EST: "no, don't do sales/offers within the event page. add secret cache to the event page."): Sales & Offers sits on the two draw pages only, and the Secret Cache is on Events; /draws keeps its Secret Cache first under New Draws.
-        // NEW AND RETURNING DRAWS ARE TWO PAGES (2026-12-10 02:05 EST, his ask). Each opens with the sales and offers running or coming (his "sales/offers might fit as a subsection above new draws and returning draws ... on both pages the same"); an ended one shows only when Past/Ended is picked, since there it is a heads-up, not a record. New Draws then has its Secret Cache weapons, grindable free rewards, ahead of the draws (my call between New Draws and Events: /draws keeps them with the new draws, so the calendar does too).
+        // 🔄 2026-12-10 02:11 EST (his answer, 2026-12-10 01:55 EST: "no, don't do sales/offers within the event page. add secret cache to the event page."): Sales & Offers sits on the two draw pages only, and the Secret Cache is on Events; /draws keeps its Secret Cache first under New Draws. NEW AND RETURNING DRAWS ARE TWO PAGES (2026-12-10 02:05 EST, his ask). Each opens with the sales and offers running or coming (his "sales/offers might fit as a subsection above new draws and returning draws ... on both pages the same"); an ended one shows only when Past/Ended is picked, since there it is a heads-up, not a record. New Draws then has its Secret Cache weapons, grindable free rewards, ahead of the draws (my call between New Draws and Events: /draws keeps them with the new draws, so the calendar does too).
         const kind = safePage === 0 ? 'new' : 'returning';
         const mine = drawEntries.filter(e => e.drawType === kind), allMine = allDrawEntries.filter(e => e.drawType === kind);
         const sales = (states & 2) ? saleEntries : saleEntries.filter(e => entryState(e, seasonalDoc, nowMs).state !== 'over');

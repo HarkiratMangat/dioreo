@@ -117,8 +117,7 @@ function drawForEndCustomId(seasonalDoc, customId) {
     return draws.find(d => key(d.title).startsWith(wanted)) || null;
 }
 
-// The launch-day notice (season-auto-draft, 2026-12-06 20:00 EST; his ask 2026-12-06 13:26 EST: "this would send me the 'needs you eyes' notification, right?", and it did not): on the first daily run after a season starts, when its battle pass end is TBD or equals the Ranked end (what the run pre-fills for a second battle pass inside one Ranked season), ask him to confirm it in-game. Once per season start.
-// 🔄 Since 2026-12-10 02:05 EST (Harkirat 2026-12-10 00:48 EST: "wasnt i supposed to get a notification in 'needs my eyes' channel to double check the season end date officially in game after it went live? i never got that"): it asks EVERY season, whatever the end reads (Season 11's was a real date, one day early), and it goes the moment the season is promoted (`onPromote`, utils/autoPromote.js), not at the next 00:05 UTC run: Season 11 went live at 02:41 UTC, after that day's run. The daily run still sends it on launch day if the promote's notice did not go.
+// The launch-day notice (season-auto-draft, 2026-12-06 20:00 EST; his ask 2026-12-06 13:26 EST: "this would send me the 'needs you eyes' notification, right?", and it did not): on the first daily run after a season starts, when its battle pass end is TBD or equals the Ranked end (what the run pre-fills for a second battle pass inside one Ranked season), ask him to confirm it in-game. Once per season start. 🔄 Since 2026-12-10 02:05 EST (Harkirat 2026-12-10 00:48 EST: "wasnt i supposed to get a notification in 'needs my eyes' channel to double check the season end date officially in game after it went live? i never got that"): it asks EVERY season, whatever the end reads (Season 11's was a real date, one day early), and it goes the moment the season is promoted (`onPromote`, utils/autoPromote.js), not at the next 00:05 UTC run: Season 11 went live at 02:41 UTC, after that day's run. The daily run still sends it on launch day if the promote's notice did not go.
 function seasonEndToConfirm(doc, nowMs = Date.now(), sentFor = '', { onPromote = false } = {}) {
     if (!doc?.bpStart) return null;
     const start = new Date(doc.bpStart).getTime();
@@ -131,8 +130,7 @@ function seasonEndToConfirm(doc, nowMs = Date.now(), sentFor = '', { onPromote =
     return { start, text: `reads **<t:${t}:f>** (<t:${t}:R>)` };
 }
 
-// Never throws: a failed DM is logged and retried on the next run, since nothing is marked reminded until the DM has gone.
-// The launch notice itself, sent at most once per season (BotControls.launchNoticeFor). Never throws.
+// Never throws: a failed DM is logged and retried on the next run, since nothing is marked reminded until the DM has gone. The launch notice itself, sent at most once per season (BotControls.launchNoticeFor). Never throws.
 async function sendLaunchNotice(client, { onPromote = false } = {}) {
     try {
         const SeasonalData = require('../models/SeasonalData');

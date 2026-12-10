@@ -215,8 +215,7 @@ t('/calendar: a looping pager over the pages the filter keeps, and a filter drop
     const liveOnly = json(1, calendar.filterMask('live'));
     assert.ok(liveOnly.includes('Live Event') && !liveOnly.includes('Over Event') && !liveOnly.includes('Soon Event'));
     assert.ok(json(1, 'active').includes('Soon Event') && !json(1, 'active').includes('Over Event'), "an old panel's Active view is Live + Upcoming");
-    // Pages: all three loop (Draws <- Events -> Modes); picking Events + Modes walks only those, and a left-out page falls back.
-    // Returning Draws (page 4) sits before Events since 2026-12-10 02:06 EST.
+    // Pages: all three loop (Draws <- Events -> Modes); picking Events + Modes walks only those, and a left-out page falls back. Returning Draws (page 4) sits before Events since 2026-12-10 02:06 EST.
     assert.deepStrictEqual(json(1, 0).match(/calpage_\d_m0_[pn]/g), ['calpage_4_m0_p', 'calpage_2_m0_n']);
     const mask = calendar.filterMask('events') | calendar.filterMask('modes');
     assert.deepStrictEqual(json(1, mask).match(/calpage_\d_m\d+_[pn]/g), [`calpage_2_m${mask}_p`, `calpage_2_m${mask}_n`]);

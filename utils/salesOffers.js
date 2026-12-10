@@ -1,5 +1,4 @@
-// Sales and offers tied to one draw (bot-tweaks, 2026-12-10 02:05 EST; Harkirat 2026-12-10 00:48 EST: "sales also need to be timed and sometimes they only apply for a specific draw").
-// A sale or offer row already has its own dates. It is tied to a draw when /manage's Section box says so ("sale: Cold Claws Series Armory", stored as `forDraw`), else when its title holds a draw's full name. /calendar puts the sale badge beside that draw while the sale runs, and names the draw on the sale's own line.
+// Sales and offers tied to one draw (bot-tweaks, 2026-12-10 02:05 EST; Harkirat 2026-12-10 00:48 EST: "sales also need to be timed and sometimes they only apply for a specific draw"). A sale or offer row already has its own dates. It is tied to a draw when /manage's Section box says so ("sale: Cold Claws Series Armory", stored as `forDraw`), else when its title holds a draw's full name. /calendar puts the sale badge beside that draw while the sale runs, and names the draw on the sale's own line.
 
 // The Section box, read: "sale" / "offer" mark the row, and anything after a colon names the draw it is for.
 function readSectionBox(text) {
