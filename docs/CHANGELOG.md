@@ -29,7 +29,12 @@ Only merged PRs get a permanent version number — see **Unreleased** at the bot
 ---
 
 
-## v3.29.0 — 2026-12-10 02:53 EST (#282) — /calendar gets New and Returning Draws pages, Sales & Offers and a Secret Cache section; Double CP and the season-end check fixed
+## v3.29.1 — 2026-12-10 10:51 EST (#283) — His lucky draw and calendar banner pictures live in one folder
+
+### Changed
+- **CLAUDE.md (Local-only files):** every lucky draw poster and /calendar banner picture Harkirat provides is **moved** into `/Applications/Claude Code/Diors-Builds/local/lucky draw images/`, the main checkout's `local/`. His ask, 2026-12-10 10:35 EST: "do that for any future draw index or calendar banner images i provide (save that to the repo rules)". Docs only.
+
+## v3.29.0 — 2026-12-10 02:53 EST (#282 · `18ff1d8a`) — /calendar gets New and Returning Draws pages, Sales & Offers and a Secret Cache section; Double CP and the season-end check fixed
 
 Harkirat's list, 2026-12-10 00:48 EST, and his answers in the thread until 02:43 EST.
 

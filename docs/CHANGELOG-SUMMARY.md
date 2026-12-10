@@ -12,6 +12,9 @@ The short version. For the full technical write-up, see [CHANGELOG.md](CHANGELOG
 
 ---
 
+## v3.29.1 — December 10, 2026
+- **Changed (internal):** a project rule for where Harkirat's draw and banner pictures are kept. Nothing players see changes.
+
 ## v3.29.0 — December 10, 2026
 - **Added:** `/calendar` has its own New Draws and Returning Draws pages, each opening with Sales & Offers; Secret Caches have their own section on the Events page and come first on `/draws`. A sale can be marked for one draw.
 - **Changed:** the Double CP badge sits on the Double CP event in Sales & Offers instead of beside a few draws; `/draws` lists what is live first, ending soonest, and says "Ending soon".
