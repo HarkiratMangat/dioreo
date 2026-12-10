@@ -212,10 +212,10 @@ const FILTER_OPTIONS = [
     { value: 'over', bit: 2, label: 'Past/Ended', emojiKey: 'redDotGlow', description: 'Already finished this season' },
     { value: 'soon', bit: 4, label: 'Upcoming', emojiKey: 'lightBlueDotGlow', description: "Hasn't started yet" },
     // New and Returning are two pages since 2026-12-10 02:05 EST; `draws` keeps its value and bit so posted masks still read, and now means New Draws.
-    { value: 'draws', bit: 8, label: 'New Draws', emojiKey: 'newDraws', description: 'New draws and secret caches this season' },
+    { value: 'draws', bit: 8, label: 'New Draws', emojiKey: 'newDraws', description: 'Draws released for the first time this season' },
     { value: 'returning', bit: 128, label: 'Returning Draws', emojiKey: 'returningDraws', description: 'Draws back from an earlier season' },
-    // "Events and Sales" (his label, 2026-12-10 02:05 EST): the page has Events and Sales & Offers.
-    { value: 'events', bit: 16, label: 'Events and Sales', emojiKey: 'events', description: 'Events, sales and offers this season' },
+    // Events and the Secret Cache since 2026-12-10 02:11 EST; it was "Events and Sales" (his label, 2026-12-10 02:05 EST): the page has Events and Sales & Offers.
+    { value: 'events', bit: 16, label: 'Events', emojiKey: 'events', description: 'Events and Secret Caches this season' },
     { value: 'modes', bit: 32, label: 'Playlists & Modes', emojiKey: 'modes', description: 'Playlists & Game Modes this season' }
 ];
 const STATE_BITS = 7;
@@ -297,6 +297,8 @@ function buildContainer(seasonalDoc, page = 0, accentColor = PRESET_ACCENT, isEp
     const drawEntries = applyFilter(allDrawEntries);
     const eventEntries = applyFilter(allEventEntries);
     const saleEntries = applyFilter(allSaleEntries);
+    // A Secret Cache is listed on Events, not New Draws (2026-12-10 02:11 EST).
+    const notCache = e => e.priceType !== 'secretCache';
     const playlistEntries = applyFilter(allPlaylistEntries);
 
     // A page the filter leaves out falls back to the first page it keeps.
@@ -365,21 +367,19 @@ function buildContainer(seasonalDoc, page = 0, accentColor = PRESET_ACCENT, isEp
     const saleEmoji = require('../utils/emojiReady')(emojis.sale) ? emojis.sale : emojis.events;
 
     if (safePage === 0 || safePage === RETURNING_PAGE) {
+        // 🔄 2026-12-10 02:11 EST (his answer, 2026-12-10 01:55 EST: "no, don't do sales/offers within the event page. add secret cache to the event page."): Sales & Offers sits on the two draw pages only, and the Secret Cache is on Events; /draws keeps its Secret Cache first under New Draws.
         // NEW AND RETURNING DRAWS ARE TWO PAGES (2026-12-10 02:05 EST, his ask). Each opens with the sales and offers running or coming (his "sales/offers might fit as a subsection above new draws and returning draws ... on both pages the same"); an ended one shows only when Past/Ended is picked, since there it is a heads-up, not a record. New Draws then has its Secret Cache weapons, grindable free rewards, ahead of the draws (my call between New Draws and Events: /draws keeps them with the new draws, so the calendar does too).
         const kind = safePage === 0 ? 'new' : 'returning';
-        const isCache = e => e.priceType === 'secretCache';
         const mine = drawEntries.filter(e => e.drawType === kind), allMine = allDrawEntries.filter(e => e.drawType === kind);
         const sales = (states & 2) ? saleEntries : saleEntries.filter(e => entryState(e, seasonalDoc, nowMs).state !== 'over');
         const main = kind === 'new'
-            ? { emoji: emojis.newDraws, label: 'New Draws', entries: mine.filter(e => !isCache(e)), all: allMine.filter(e => !isCache(e)) }
+            ? { emoji: emojis.newDraws, label: 'New Draws', entries: mine.filter(notCache), all: allMine.filter(notCache) }
             : { emoji: emojis.returningDraws, label: 'Returning Draws', entries: mine, all: allMine };
-        const specs = [{ emoji: saleEmoji, label: 'Sales & Offers', entries: sales }];
-        if (kind === 'new') specs.push({ emoji: emojis.legendary, label: 'Secret Cache', entries: mine.filter(isCache) });
-        specs.push(main);
-        pushSections(specs, main);
+        pushSections([{ emoji: saleEmoji, label: 'Sales & Offers', entries: sales }, main], main);
     } else if (safePage === 1) {
         const main = { emoji: emojis.events, label: 'Events', entries: eventEntries, all: allEventEntries };
-        pushSections([main, { emoji: saleEmoji, label: 'Sales & Offers', entries: saleEntries }], main);
+        // The Secret Cache weapons: grindable free legendaries and mythics, so they sit with the events (his call above).
+        pushSections([main, { emoji: emojis.legendary, label: 'Secret Cache', entries: drawEntries.filter(e => e.priceType === 'secretCache') }], main);
     } else {
         const playlistSection = buildSectionComponent(sectionHeading(emojis.modes, 'Playlists & Game Modes'), playlistEntries, seasonalDoc, !states, nowMs);
         calendarComponents.push(playlistSection || emptyPage(sectionHeading(emojis.modes, 'Playlists & Game Modes'), 'Playlists & Game Modes', emojis.modes, allPlaylistEntries));
@@ -415,7 +415,7 @@ module.exports = {
         .setDescription("View this season's in-game event timeline")
         // `page`/`filter` are one-off, per-invocation overrides only -- neither is saved anywhere. `filter` was `view` (All Events / Active/Upcoming Only) until 2026-10-21 15:32 EDT (Harkirat: "view -> filter ... change the sub-options to \"Full timeline\", \"past/ended\", \"live right now\", \"upcoming\""). Its old /settings-saved default (`calendarEventFilter`) was SILENCED 2026-08-15 13:01 EDT.
         .addStringOption(option => option.setName('page').setDescription('Jump directly to a specific page').addChoices(
-            { name: 'Today', value: 'today' }, { name: 'New Draws', value: 'draws' }, { name: 'Returning Draws', value: 'returning' }, { name: 'Events and Sales', value: 'events' }, { name: 'Playlists & Modes', value: 'playlists' }
+            { name: 'Today', value: 'today' }, { name: 'New Draws', value: 'draws' }, { name: 'Returning Draws', value: 'returning' }, { name: 'Events', value: 'events' }, { name: 'Playlists & Modes', value: 'playlists' }
         ))
         .addStringOption(option => option.setName('filter').setDescription('Show the full timeline, or only past, live or upcoming entries').addChoices(
             { name: 'Full Timeline', value: 'all' }, { name: 'Past/Ended', value: 'over' }, { name: 'Active Now', value: 'live' }, { name: 'Upcoming', value: 'soon' }
