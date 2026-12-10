@@ -574,7 +574,7 @@ function buildCalendarAddModal(prefill = {}) {
         new ActionRowBuilder().addComponents(withValue(new TextInputBuilder().setCustomId('start_date').setLabel('Start Date').setStyle(TextInputStyle.Short).setPlaceholder('e.g. July 2'), prefill.startDate).setRequired(true)),
         new ActionRowBuilder().addComponents(withValue(new TextInputBuilder().setCustomId('end_date').setLabel('End Date (blank = All Season)').setStyle(TextInputStyle.Short).setPlaceholder('e.g. August 5'), prefill.endDate).setRequired(false)),
         // Added for the 3-section calendar redesign (2026-07-31 12:10 EDT) -- blank auto-detects from the title's own wording (adminParser.js's guessCalendarCategory), same as an un-prefixed bulk-import line.
-        new ActionRowBuilder().addComponents(withValue(new TextInputBuilder().setCustomId('category').setLabel('Section (draw/event/sale/offer/playlist)').setStyle(TextInputStyle.Short).setPlaceholder('blank = auto-detect; sale / offer = an event with that emoji'), prefill.category).setRequired(false)),
+        new ActionRowBuilder().addComponents(withValue(new TextInputBuilder().setCustomId('category').setLabel('Section (draw/event/sale/offer/playlist)').setStyle(TextInputStyle.Short).setPlaceholder('blank = auto-detect; sale / offer = an event with that emoji; sale: <draw> = for one draw'), prefill.category).setRequired(false)),
         // No Double CP field since 2026-12-10 02:32 EST (his "yes"): the title says it (utils/adminParser.js titleIsDoubleCp), as Bulk Paste reads it. `noDoubleCp` is still accepted by both boxes and now changes nothing.
     );
     return modal;

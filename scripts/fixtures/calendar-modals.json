@@ -49,7 +49,7 @@
             "custom_id": "category",
             "label": "Section (draw/event/sale/offer/playlist)",
             "style": 1,
-            "placeholder": "blank = auto-detect; sale / offer = an event with that emoji",
+            "placeholder": "blank = auto-detect; sale / offer = an event with that emoji; sale: <draw> = for one draw",
             "required": false
           }
         ]
