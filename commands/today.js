@@ -177,8 +177,7 @@ function buildBriefBody(seasonalDoc, { nowMs = Date.now(), mode = 'spaced' } = {
     const drawBlock = e => {
         const d = bestDrawMatch(allDraws, e.title);
         const text = [`### ${e.title}`, ...(d?.items || []).filter(i => i.tier !== 'comment').map(itemLine)].join('\n');
-        // No picture: the "No image yet" placeholder (2026-11-08 11:45 EST), as on /draws.
-        // A Secret Cache with no picture shows none, as on /draws.
+        // No picture: the "No image yet" placeholder (2026-11-08 11:45 EST), as on /draws. A Secret Cache with no picture shows none, as on /draws.
         if (d?.priceType === 'secretCache' && !d.thumbnailUrl) return block(text);
         return { type: 9, components: [block(text)], accessory: { type: 11, media: { url: d?.thumbnailUrl || require('../utils/placeholders').PLACEHOLDER.square } } };
     };

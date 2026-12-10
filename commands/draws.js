@@ -101,8 +101,7 @@ function buildDrawSections(drawsArray, ctx = {}) {
             shown = shown.slice(0, -1);
             textContent = compose(shown, itemLines.length - shown.length);
         }
-        // A draw with no picture (allowed since 2026-08-22 19:40 EDT) shows Harkirat's "No image yet" placeholder (2026-11-08 11:45 EST), so every draw block has the same shape; it used to be a bare Text Display ending "(no image)", because a Section needs an accessory and a thumbnail cannot point at nothing.
-        // A Secret Cache with no picture shows none at all (2026-12-09 20:50 EST, Harkirat: "for secret cache, don't put any picture. even a \"pending\""): it is a free reward, not a draw waiting for its poster.
+        // A draw with no picture (allowed since 2026-08-22 19:40 EDT) shows Harkirat's "No image yet" placeholder (2026-11-08 11:45 EST), so every draw block has the same shape; it used to be a bare Text Display ending "(no image)", because a Section needs an accessory and a thumbnail cannot point at nothing. A Secret Cache with no picture shows none at all (2026-12-09 20:50 EST, Harkirat: "for secret cache, don't put any picture. even a \"pending\""): it is a free reward, not a draw waiting for its poster.
         if (draw.priceType === 'secretCache' && !draw.thumbnailUrl) { sections.push({ type: 10, content: textContent }); return; }
         sections.push({
             type: 9,
