@@ -29,7 +29,21 @@ Only merged PRs get a permanent version number — see **Unreleased** at the bot
 ---
 
 
-## v3.27.0 — 2026-12-07 10:02 EST (#280) — News triage is one live status message instead of a card stream and a daily briefing
+## v3.28.0 — 2026-12-09 21:34 EST (#281) — Offers and sales get their own emoji, and four Season 11 launch fixes
+
+Found while preparing Season 11 to go live (Harkirat, 2026-12-09 19:45 EST onward). His words, 20:43 EST: "use the % badge for \"offers\" and the cp on fire emoji for \"sales\". so table tactic, the bundle, etc are \"offers\"" and "for secret cache, don't put any picture. even a \"pending\"".
+
+### Added
+- **Offers** (`isOffer` on both calendar schemas): an event row that wears the % badge on /calendar and /today. A sale (`isSale`) now wears the CP-on-fire coin. A row is one or the other, never both. The /manage calendar boxes take `offer` in the Section box (label `Section (draw/event/sale/offer/playlist)`), the draft box and Paste keep the mark, and news triage's official read returns `sale` or `offer`.
+- **The two emoji on every bot**: the % badge, first uploaded as "Sale" on 2026-12-07, renamed **Offer** (same id); the CP-on-fire coin uploaded as the new **Sale**. Both in Cloudinary `emoji-originals/`.
+
+### Fixed
+- **/calendar's Draws page stays under Discord's 4,000 characters.** Season 11's draft put 4,879 on it (two sections, each under its own 3,800 budget) and Discord refused the page. The sections now share one 3,600 budget, and an over-long section drops whole entries from the end with "…and N more", never cutting a line.
+- **Titles with different numbers are different draws** (`utils/search.js` `isSameDrawTitle`): "2025 World Champs Draw" had matched "2026 World Champs Final Draw" on their shared words, so /calendar listed the 2025 row under the 2026 title.
+- **A live row with no announced end reads "end TBA"** on /calendar, not "ends with the season".
+- **A Secret Cache with no picture shows none** on /draws and /today, instead of the "No image yet" placeholder.
+
+## v3.27.0 — 2026-12-07 10:02 EST (#280 · `373c0b25`) — News triage is one live status message instead of a card stream and a daily briefing
 
 Harkirat, 2026-12-06 22:17 EST: "i've never looked at it due it being so overwhelming and confusing". On prod, 62 cards in 30 days had never been dismissed or undone, and one 10-draw post made a card of 48 lines and 13 buttons. Of three mock-ups he picked C.
 
