@@ -210,8 +210,9 @@ const emojis = {
     // Credit and 2xCP, his animated 256px sets (made 2026-11-06, "Credit and 2xCP, just add them to all the bots, cloudinary, and emojimap"). Added to Cloudinary emoji-originals/, Dioreo (Dev), Dioreo Admin (Dev) and prod Dioreo (2026-11-06 21:11 EST); prod Dioreo Admin gets them from the VM's sync after a deploy. Not wired into a panel yet: Credit is for the gunsmith saved-build panel's Credit button, 2xCP for the calculator's Double CP line and /calendar's Double CP events.
     credit: '<a:Credit:1568447710892134551>',
     doubleCp: '<a:2xCP:1568447712368525312>',
-    // The percent-seal sale emoji (2026-12-06 19:58 EST, his pick: "the percent sign one", art in Claude icons creation/sale-button-icon/). Not on any app yet, so the id is a stand-in: every bot re-points it by name once its original is in Cloudinary's emoji-originals/ and the sync adds it. Drawn only through `emojiReady()`, so until then nothing shows.
-    sale: '<a:Sale:0>',
+    // Sales and offers (2026-12-09 20:50 EST, Harkirat: "use the % badge for \"offers\" and the cp on fire emoji for \"sales\""). A sale (a discount event, like 12 Days of Deals) wears the CP-on-fire coin (art: Claude icons creation/sale-icon/); an offer (a bundle, store offer, Table Tactics, a card event) wears the % badge (sale-button-icon/), which had been uploaded as "Sale" on 2026-12-07 and was renamed Offer, keeping its id. Both are in Cloudinary emoji-originals/ under these names, so the sync puts them on every bot. Drawn only through `emojiReady()`.
+    sale: '<a:Sale:1580401176615325736>',
+    offer: '<a:Offer:1579512884680073316>',
     // OffPrivate and OnPublic, his animated pair ("also add these to emojimap", 2026-11-06 21:12 EST); already on Cloudinary emoji-originals/ and on prod Dioreo, Dioreo (Dev) and Dioreo Admin (Dev); prod ids here, the dev apps re-point by name. Not wired into a panel yet.
     offPrivate: '<a:OffPrivate:1565832509760217310>',
     onPublic: '<a:OnPublic:1565832590630461510>',

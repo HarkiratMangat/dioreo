@@ -112,7 +112,9 @@ function buildEntryLine(event, seasonalDoc, nowMs = Date.now()) {
     const cp = event.isDoubleCP && emojis.doubleCp ? ` ${emojis.doubleCp}` : '';
     // A sale wears the sale emoji the same way (2026-12-06 19:58 EST), only once the app really has it (emojiReady).
     const sale = event.isSale && require('../utils/emojiReady')(emojis.sale) ? ` ${emojis.sale}` : '';
-    const title = state === 'over' ? `~~**${event.title}**~~${cp}${sale}` : `**${event.title}**${cp}${sale}`;
+    // An offer wears the % badge (2026-12-09 20:49 EST, his split of offers from sales).
+    const offer = event.isOffer && require('../utils/emojiReady')(emojis.offer) ? ` ${emojis.offer}` : '';
+    const title = state === 'over' ? `~~**${event.title}**~~${cp}${sale}${offer}` : `**${event.title}**${cp}${sale}${offer}`;
     return `${dot} ${title}\n-# ${emojis.blank}\u2002${text}`;
 }
 

@@ -66,7 +66,7 @@ async function readOfficial(urls, { onUsage } = {}) {
         '- an item that runs in two separate windows is two rows, one per window.',
         '- an event\'s chapters, weeks or parts that have their own start dates are their own rows, under the chapter\'s own title as the page writes it ("Wasteland 141: Chapter 1 – Into the Wasteland"), as well as the event itself.',
         '- keep what an item IS in its name: a Battle Pass Vault stays "<name> Battle Pass Vault", a strongbox or crate keeps that word. A returning Battle Pass is never named as a season ("Season 10 — The Hunt").',
-        '- a lucky draw, series armory, mythic drop or crate reward draw is "draw"; a playlist or game mode is "mode"; a sale, deal, discount, bundle, store offer or Table Tactics offer is "sale"; anything else is "event". "returning" is true for a returning offer or a rerun.',
+        '- a lucky draw, series armory, mythic drop or crate reward draw is "draw"; a playlist or game mode is "mode"; a sale, deal or discount event (like "12 Days of Deals") is "sale"; a bundle, store offer, first-purchase offer, Table Tactics offer or limited-time card event is "offer"; anything else is "event". "returning" is true for a returning offer or a rerun.',
         '- items the pages name with no date go in "undated", including ones only described in the blog\'s text and not in its calendar: a Secret Cache, a card event, a rerun, a returning offer (the Season 11 blog\'s "LW3-Tundra — Mothership" Secret Cache was missed when only the calendar was listed).',
         NAME_RULE,
         '- Never invent an item or a date that is not on the pages.',
@@ -81,7 +81,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // Double CP is read off the official calendar's own wording (his ask, 2026-12-06 12:29 EST: detected from the calendar, not asked in the end-date prompt), with the bulk paste's rule: a CP word and a doubling word side by side, never either alone ("CP Rebate", "2x XP").
 const DOUBLE_CP = /\b(?:2x|x2|double)\s*(?:cp|cod\s*points)\b|\b(?:cp|cod\s*points)\s*(?:2x|x2)\b/i;
 const MAX_ITEMS = 60; // Season 11's pages held 30 dated and 13 undated items
-const KIND = { draw: 'draw', event: 'event', mode: 'mode', sale: 'event' };
+const KIND = { draw: 'draw', event: 'event', mode: 'mode', sale: 'event', offer: 'event' };
 // "12/31" read in the season's year; a month well before the season starts is the next year (a December season lists January ends).
 function readMD(md, bpStart) {
     const m = String(md || '').match(/^\s*(\d{1,2})\/(\d{1,2})\s*$/);
@@ -96,7 +96,7 @@ function toItems(read, { bpStart }) {
     const items = [];
     // The pages are third-party text, so names are cleaned as a post's are (mentions, links, markdown; 120 characters) and the list is capped (commit security review, 2026-12-06 19:44 EST).
     const { cleanName } = require('./model');
-    const base = r => ({ where: 'draft', change: r.returning ? 'returning' : 'new', name: cleanName(r.name), rewards: [], certainty: 'confirmed', drawType: r.returning ? 'returning' : 'new', kind: KIND[r.kind] || 'event', sale: r.kind === 'sale', official: true, doubleCP: DOUBLE_CP.test(String(r.name || '')), ...(r.kind === 'draw' && r.vehicle === true ? { priceType: 'legendaryGunReactive' } : {}) }); // a vehicle draw prices as the Ford collab draws (his rule, 2026-12-06 14:00 EST)
+    const base = r => ({ where: 'draft', change: r.returning ? 'returning' : 'new', name: cleanName(r.name), rewards: [], certainty: 'confirmed', drawType: r.returning ? 'returning' : 'new', kind: KIND[r.kind] || 'event', sale: r.kind === 'sale', offer: r.kind === 'offer', official: true, doubleCP: DOUBLE_CP.test(String(r.name || '')), ...(r.kind === 'draw' && r.vehicle === true ? { priceType: 'legendaryGunReactive' } : {}) }); // a vehicle draw prices as the Ford collab draws (his rule, 2026-12-06 14:00 EST)
     // A season title is never a calendar item (the Season 11 replay, 2026-12-06 20:05 EST: three returning Battle Pass Vaults came back named "Season 10 — The Hunt" and escaped the vault skip).
     const notSeason = r => r && !/^season\s+\d+\s+[—-]/i.test(String(r.name || ''));
     for (const r of (read?.calendar || []).filter(notSeason).slice(0, MAX_ITEMS)) {

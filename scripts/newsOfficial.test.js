@@ -56,6 +56,13 @@ t('Double CP is read off the official wording, sales are flagged rows, and the d
     M.applyDraftChanges(d, M.planDraftChanges(d, items, { id: 'official-11', channelId: 'official-web', official: true }).changes);
     assert.ok(d.calendar.find(r => r.title === '2X CP Top-Up Event').isDoubleCP);
     assert.ok(d.calendar.find(r => r.title === 'CP Rebate Offer').isSale, 'a sale row carries isSale');
+    // Offers apart from sales (2026-12-09 20:51 EST): an "offer" read is an event row with isOffer and never isSale, even when its name ends in "Sale".
+    const off = O.toItems({ calendar: [{ name: 'Ghost Loose Ends Bundle Sale', start: '12/29', end: '1/4', kind: 'offer' }] }, { bpStart: D('2026-12-10') });
+    assert.ok(off[0].offer && off[0].kind === 'event', 'an offer is an event row, flagged');
+    const d2 = { newDraws: [], returningDraws: [], calendar: [] };
+    M.applyDraftChanges(d2, M.planDraftChanges(d2, off, { id: 'official-11', channelId: 'official-web', official: true }).changes);
+    const row = d2.calendar.find(r => r.title === 'Ghost Loose Ends Bundle Sale');
+    assert.ok(row.isOffer && !row.isSale, 'an offer row carries isOffer, not isSale');
     const manage = require('../commands/manage');
     const count = m => m.toJSON().components.length;
     assert.strictEqual(count(manage.buildCalendarAddModal({ title: 'X Draw', noDoubleCp: true })), 4);
