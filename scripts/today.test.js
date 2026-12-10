@@ -166,7 +166,7 @@ t("/calendar's Today page: its own title, the pager starting at Today, the filte
     const out = text(msg);
     assert.ok(msg[0].components[0].components[0].content.includes('Season Calendar'), 'the title, inside the Section that carries the reminders bell');
     assert.strictEqual(msg[0].components[0].accessory?.custom_id, 'remind_open', 'the reminders bell on the title');
-    assert.ok(out.includes('Today · 1/4'));
+    assert.ok(out.includes('Today · 1/5'));
     assert.ok(out.includes('"custom_id":"calsel_3"'));
     assert.ok(count(msg) <= 40, `components: ${count(msg)}`);
     const ids = out.match(/"custom_id":"[^"]+"/g) || [];

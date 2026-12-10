@@ -599,7 +599,7 @@ function buildEditCalendarModal(targetEvent, targetId, { noDoubleCp = false } = 
         new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('start_date').setLabel('Start Date').setStyle(TextInputStyle.Short).setValue(formatAdminDate(targetEvent.date))),
         // A row with no end that is not ongoing prefills "TBD" (2026-11-09 15:14 EST): a blank box saves as All Season, so a TBD row edited for a typo used to become one that runs all season.
         new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('end_date').setLabel('End Date (blank = All Season, or TBD)').setStyle(TextInputStyle.Short).setValue(targetEvent.isOngoing ? '' : targetEvent.endDate ? require('../utils/adminParser').formatAdminEndDate(targetEvent.endDate) : 'TBD').setRequired(false)),
-        new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('category').setLabel('Section (draw/event/sale/offer/playlist)').setStyle(TextInputStyle.Short).setValue(targetEvent.isSale ? 'sale' : targetEvent.isOffer ? 'offer' : (targetEvent.category || 'event')).setRequired(false)),
+        new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('category').setLabel('Section (draw/event/sale/offer/playlist)').setStyle(TextInputStyle.Short).setValue(require('../utils/salesOffers').sectionBoxValue(targetEvent)).setRequired(false)),
         ...(noDoubleCp ? [] : [new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('double_cp').setLabel('Double CP Event? (Y/N)').setStyle(TextInputStyle.Short).setValue(targetEvent.isDoubleCP ? 'Yes' : 'No').setRequired(false))])
     );
     return modal;

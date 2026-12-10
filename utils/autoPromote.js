@@ -23,6 +23,8 @@ function reviewBlock(review) {
 async function notifyPromoted({ message, changeIds = [], review = null, manual = true, actorId = null } = {}) {
     const { dmOwner } = require('./buildSubmissions');
     const text = String(message || '').replace(/^\*\*Draft promoted to live!\*\*\s*/, '');
+    // The season-end check goes out with every promote (2026-12-10 02:05 EST, utils/drawEndReminder.js sendLaunchNotice).
+    require('./drawEndReminder').sendLaunchNotice(require('../bot/clients').publicClient(), { onPromote: true }).catch(() => {});
     return dmOwner(() => card(true, [text, ...(actorId ? [`-# Promoted by <@${actorId}>.`] : []), ...reviewBlock(review), `-# Change ${changeIds.join(', ')} · Revert it from /bot analytics › Changes.`], manual ? 'Promoted to live' : null));
 }
 
@@ -48,6 +50,7 @@ async function runAutoPromote() {
             const { change, applied } = result.results[0];
             console.log(`⏰ Auto-promoted the draft to live: "${change.target}" (${result.changeIds.join(', ')})`);
             await dmOwner(() => card(true, [`**"${change.target}"** is now the live season: ${applied.counts.newDraws} New, ${applied.counts.returningDraws} Returning, ${applied.counts.calendar} calendar event(s).`, ...(require('./promoteSummary').carriedLine(applied.carried) ? [require('./promoteSummary').carriedLine(applied.carried)] : []), ...reviewBlock(review), `-# Change ${result.changeIds.join(', ')} · Revert it from /bot analytics › Changes.`])).catch(e => console.error('autoPromote: owner DM failed:', e.message));
+            await require('./drawEndReminder').sendLaunchNotice(require('../bot/clients').publicClient(), { onPromote: true });
             return { ok: true, changeIds: result.changeIds };
         }
         const why = result.failedAt?.reason === 'missing' ? 'The draft was gone by then.' : (result.failedAt?.errors || []).join(' ') || 'The promote was refused.';

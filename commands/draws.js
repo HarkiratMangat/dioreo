@@ -50,8 +50,9 @@ function drawDateLines(draw, ctx = {}) {
         // A draw on since before this season began says so on the top line, in place of Live, and the end moves down a line (his layout, 14:48 EDT: "move it to the timestamps top line ':dot: ongoing since season 8' and remove the 'active' and then push 'ends in' to the 2nd line. The full timestamp to 3rd line"). Leaving soon keeps its yellow dot and its Ending.
         const from = carriedFromSeason(draw, ctx.seasonalDoc);
         const dot = bits & 16 ? emojis.yellowDotGlow : emojis.greenDotGlow;
-        if (from) lines = [`${dot} **Ongoing** since ${from}`, ...(hasEnd ? [`${emojis.blank} **${bits & 16 ? 'Ending' : 'Ends'}** ${rel(endMs)}`, date(endMs)] : [date(startMs)])];
-        else if (bits & 16) lines = [`${emojis.yellowDotGlow} **Ending** ${rel(endMs)}`, date(endMs)];
+        // "Ending soon" on a yellow-dot draw (2026-12-10 02:05 EST, his ask), so it reads as a warning, not just a date.
+        if (from) lines = [`${dot} **Ongoing** since ${from}`, ...(hasEnd ? [`${emojis.blank} **${bits & 16 ? 'Ending soon' : 'Ends'}** ${rel(endMs)}`, date(endMs)] : [date(startMs)])];
+        else if (bits & 16) lines = [`${emojis.yellowDotGlow} **Ending soon** ${rel(endMs)}`, date(endMs)];
         // Live, not Active (14:55 EDT, his: "the main heading is 'active now' and the adjective is 'live'").
         else lines = hasEnd ? [`${emojis.greenDotGlow} **Live** · **Ends** ${rel(endMs)}`, date(endMs)] : [`${emojis.greenDotGlow} **Live** · since ${rel(startMs)}`, date(startMs)];
     }
@@ -302,6 +303,21 @@ const STATUS_GROUPS = [
     { key: 'upcoming', label: 'Upcoming', emojiKey: 'lightBlueDotGlow', holds: b => b & 4, order: (a, b) => (a.startMs || Infinity) - (b.startMs || Infinity) },
     { key: 'ended', label: 'Ended', emojiKey: 'redDotGlow', holds: b => b & 32, order: (a, b) => b.endMs - a.endMs }
 ];
+// THE ORDER PLAYERS READ (2026-12-10 02:05 EST; Harkirat: "review and fix the organization of draws on the /draws page. such how they're sorted"). It was release order, oldest first, so Halloween's leftovers sat above this week's draws and an ended draw sat between two live ones. Now: a running Secret Cache first (his ask), then what is live by when it ends (soonest first; one with no end after them, newest first), then what is coming by when it starts, then any with no date, then what has ended, latest first.
+const DRAW_STATE_ORDER = { live: 0, soon: 1, tba: 2, over: 3 };
+const cacheFirst = d => d.priceType === 'secretCache' && d.state !== 'over';
+function drawOrder(a, b) {
+    if (cacheFirst(a) !== cacheFirst(b)) return cacheFirst(a) ? -1 : 1;
+    if (a.state !== b.state) return DRAW_STATE_ORDER[a.state] - DRAW_STATE_ORDER[b.state];
+    if (a.state === 'live') {
+        const ea = Number.isFinite(a.endMs) ? a.endMs : Infinity, eb = Number.isFinite(b.endMs) ? b.endMs : Infinity;
+        return ea !== eb ? ea - eb : (b.startMs || 0) - (a.startMs || 0);
+    }
+    if (a.state === 'soon') return a.startMs - b.startMs;
+    if (a.state === 'over') return b.endMs - a.endMs;
+    return 0;
+}
+
 // The filtered list's page size: one heading per group on a page costs a component each, so it holds one draw fewer than CHUNK_SIZE. Measured by scripts/drawsFilter.test.js's worst case (every group on one page, a note, Reset and Calculate) under 40.
 const FILTERED_CHUNK = CHUNK_SIZE - 1;
 
@@ -391,7 +407,7 @@ function buildContainer(seasonalDoc, page = 'new', subPage = 0, accentColor = PR
     const nowMs = opts.nowMs ?? Date.now();
     const ctx = { seasonalDoc, nowMs };
     // In release order (utils/drawDates.js byRelease, 2026-11-08 12:18 EST): the stored order is the paste order, which is not the order players should read.
-    const timed = (key) => require('../utils/drawDates').byRelease(seasonalDoc[key === 'new' ? 'newDraws' : 'returningDraws']).map(d => ({ ...d, _section: key, ...drawTiming(d, seasonalDoc, nowMs) }));
+    const timed = (key) => require('../utils/drawDates').byRelease(seasonalDoc[key === 'new' ? 'newDraws' : 'returningDraws']).map(d => ({ ...d, _section: key, ...drawTiming(d, seasonalDoc, nowMs) })).sort(drawOrder);
     const lists = {
         new: timed('new').filter(d => (!states || (d.bits & states)) && drawMatches(d, mask, query)),
         returning: timed('returning').filter(d => (!states || (d.bits & states)) && drawMatches(d, mask, query))
@@ -451,6 +467,16 @@ function buildContainer(seasonalDoc, page = 'new', subPage = 0, accentColor = PR
         titleLabel = isNewPage ? 'New Draws' : 'Returning Draws';
         // Nothing anywhere: the notes above are the whole page.
         body = activeList.length ? buildDrawSections(pages[safeSubPage], ctx) : [];
+        // THE SECRET CACHE AS ITS OWN PART (2026-12-10 02:05 EST; Harkirat: "separate the secret cache weapon listed within /draw's new draws page and put it at the very begining as it's own subsection (with a divider after it)"). drawOrder puts it first; it gets a heading, and a line under it when draws follow.
+        if (isNewPage && activeList.length) {
+            const caches = pages[safeSubPage].filter(cacheFirst).length;
+            if (caches) {
+                const head = `## ${emojis.legendary} Secret Cache\n`;
+                if (body[0].type === 10) body[0] = { ...body[0], content: head + body[0].content };
+                else body[0] = { ...body[0], components: [{ ...body[0].components[0], content: head + body[0].components[0].content }] };
+                if (caches < body.length) body.splice(caches, 0, { type: 14, spacing: 1, divider: true });
+            }
+        }
         // SUB-PAGE NAVIGATION: only shown when a category has more draws than fit on one page (buildPaginationRow returns null otherwise). Encodes the category + target chunk index directly in the custom_id (stateless), same pattern used by the DMZ loadout pagination elsewhere in this bot. Shared row builder (utils/paginationRow.js) keeps this visually identical to /calendar's own pagination. ONE PAGER FOR THE WHOLE COMMAND (2026-10-25 14:37-14:39 EDT, Harkirat's review): New's pages, then Returning's, looping, so page 1 is New Draws and 2 and 3 are Returning Draws' two pages. The middle names the section and counts every page ("New · 1/3", "Returning · 2/3", his "keep 1/3"), the way /calendar's "Events · 2/3" does. Each arrow's id still names its section and that section's page (`subpage_<new|returning>_<n>`), so handlers/pagination.js is unchanged. Under a section filter the pager walks only the sections the filter keeps, and its ids carry the mask (`subpage_<section>_<n>_m<mask>`); with no filter the ids are exactly the ones panels posted before it carry.
         const allPages = walk.flatMap(key => paginateDraws(lists[key], ctx, size).map((_, sub) => ({ key, sub })));
         const here = Math.max(0, allPages.findIndex(p => p.key === categoryKey && p.sub === safeSubPage));

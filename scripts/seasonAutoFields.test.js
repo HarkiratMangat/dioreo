@@ -53,7 +53,10 @@ t('launch day: a TBD or Ranked-end battle pass end asks him to confirm, once', (
     const day1 = D('2026-12-10T00:05:00Z').getTime();
     assert.ok(seasonEndToConfirm(live, day1), 'a pre-filled end asks');
     assert.ok(seasonEndToConfirm({ ...live, bpEnd: null, bpEndTBD: true }, day1), 'a TBD end asks');
-    assert.strictEqual(seasonEndToConfirm({ ...live, bpEnd: D('2027-01-20') }, day1), null, 'an end he typed does not');
+    // Every season asks since 2026-12-10 02:06 EST (Season 11's end was a real date, a day early, and nothing asked).
+    assert.match(seasonEndToConfirm({ ...live, bpEnd: D('2027-01-20') }, day1).text, /^reads \*\*<t:\d+:f>\*\* \(<t:\d+:R>\)$/, 'an end he typed asks too');
+    assert.ok(seasonEndToConfirm(live, D('2026-12-13').getTime(), '', { onPromote: true }), 'a promote asks whatever the day');
+    assert.strictEqual(seasonEndToConfirm(live, D('2026-12-13').getTime(), D('2026-12-10').toISOString(), { onPromote: true }), null, 'but still once per season');
     assert.strictEqual(seasonEndToConfirm(live, day1, D('2026-12-10').toISOString()), null, 'once per season');
     assert.strictEqual(seasonEndToConfirm(live, D('2026-12-13').getTime()), null, 'only on launch day');
 });

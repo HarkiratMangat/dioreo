@@ -30,15 +30,14 @@ async function addCalendarEvent(interaction) {
     if (!isOngoing && !endDate) return await failWithRetry(interaction, `End date "${endDateStr}" wasn't understood -- nothing was saved.`);
     // "sale" in the Section box is an event row that wears the sale emoji (2026-12-06 21:04 EST, so a sale he adds himself matches the ones news triage drafts).
     const catText = interaction.fields.getTextInputValue('category') || '';
-    const isSale = /^\s*sale/i.test(catText);
-    // "offer" is an event row that wears the % badge (2026-12-09 20:49 EST); a sale wears the CP-on-fire emoji.
-    const isOffer = /^\s*offer/i.test(catText);
+    // "offer" is an event row that wears the % badge (2026-12-09 20:49 EST); a sale wears the CP-on-fire emoji. "sale: <draw>" ties it to one draw (2026-12-10 02:05 EST, utils/salesOffers.js).
+    const { isSale, isOffer, forDraw } = require('../../utils/salesOffers').readSectionBox(catText);
     const category = isSale || isOffer ? 'event' : normalizeCalendarCategory(catText, title);
     // Lenient Y/N parse (added for /draw calculator's 2X detection) -- blank or anything not starting with "y" is No, matching the modal's own "blank = No" placeholder.
     const isDoubleCP = /^y/i.test(optionalField(interaction, 'double_cp')?.trim() || '');
 
     const result = await commitSet(
-        [{ type: 'calendar.add', payload: { title, date: startDate, endDate, isOngoing, category, isDoubleCP, isSale, isOffer } }],
+        [{ type: 'calendar.add', payload: { title, date: startDate, endDate, isOngoing, category, isDoubleCP, isSale, isOffer, forDraw } }],
         { actorId: interaction.user.id }
     );
     if (!result.ok) {
@@ -77,8 +76,7 @@ async function editCalendarEvent(interaction, opts = null) {
 
         const title = interaction.fields.getTextInputValue('title').trim();
         const catText = interaction.fields.getTextInputValue('category') || '';
-        const isSale = /^\s*sale/i.test(catText);
-        const isOffer = /^\s*offer/i.test(catText);
+        const { isSale, isOffer, forDraw } = require('../../utils/salesOffers').readSectionBox(catText);
         const category = isSale || isOffer ? 'event' : normalizeCalendarCategory(catText, title);
         // A box with no Double CP field (the draw end-date prompt) keeps the row's own flag.
         const cpTyped = optionalField(interaction, 'double_cp');
@@ -86,7 +84,7 @@ async function editCalendarEvent(interaction, opts = null) {
 
         const result = await commitSet(
             [{ type: 'calendar.edit', target: { elementId: targetId },
-               payload: { title, date: parsedStart, endDate: parsedEnd, isOngoing, category, isDoubleCP, isSale, isOffer } }],
+               payload: { title, date: parsedStart, endDate: parsedEnd, isOngoing, category, isDoubleCP, isSale, isOffer, forDraw } }],
             { actorId: interaction.user.id }
         );
         if (!result.ok) {

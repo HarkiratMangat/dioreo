@@ -55,15 +55,15 @@ function getDrawSectionEntries(seasonalDoc) {
         const asReturning = asNew ? null : bestDrawMatch(returningDraws, entry.title);
         const drawType = asReturning ? 'returning' : 'new';
         const match = asNew || asReturning;
-        return { ...entry, drawType, ...(match && match.title !== entry.title ? { title: match.title, rowTitle: entry.title } : {}) };
+        return { ...entry, drawType, ...(match?.priceType ? { priceType: match.priceType } : {}), ...(match && match.title !== entry.title ? { title: match.title, rowTitle: entry.title } : {}) };
     });
 
     const syntheticNew = newDraws
         .filter(draw => !explicitDraws.some(e => isSameDrawTitle(draw.title, e.title)))
-        .map(draw => ({ title: draw.title, date: draw.date, dateOnly: true, drawType: 'new' }));
+        .map(draw => ({ title: draw.title, date: draw.date, dateOnly: true, drawType: 'new', priceType: draw.priceType }));
     const syntheticReturning = returningDraws
         .filter(draw => !explicitDraws.some(e => isSameDrawTitle(draw.title, e.title)))
-        .map(draw => ({ title: draw.title, date: draw.date, dateOnly: true, drawType: 'returning' }));
+        .map(draw => ({ title: draw.title, date: draw.date, dateOnly: true, drawType: 'returning', priceType: draw.priceType }));
 
     return [...taggedExplicit, ...syntheticNew, ...syntheticReturning];
 }
@@ -96,6 +96,29 @@ function compareEntries(seasonalDoc, nowMs) {
     };
 }
 
+// A sale or offer row (2026-12-06, split 2026-12-09): an event row with either mark.
+const isSaleRow = e => Boolean((e.isSale || e.isOffer) && e.category !== 'draw' && e.category !== 'playlist');
+const isDrawEntry = e => e.category === 'draw' || Boolean(e.drawType);
+
+// DOUBLE CP IS ONE EVENT FOR EVERY DRAW (bot-tweaks, 2026-12-10 02:05 EST; Harkirat 2026-12-10 00:48 EST: "notice how it's only stated beside some of the draws? even tho it's still currently active"). Season 11's "2X COD Points Event" row (11/12 - 12/21) is the event; news triage had also flagged three draw rows, so only those wore the mark. While a Double CP row that is not a draw row is live, every live draw wears it. /draw calculator already treated it basket-wide (commands/drawCalculator.js isDoubleCPEventLive).
+function doubleCpLive(seasonalDoc, nowMs) {
+    return (seasonalDoc.calendar || []).some(e => e.isDoubleCP && e.category !== 'draw' && entryState(e, seasonalDoc, nowMs).state === 'live');
+}
+function showsDoubleCp(event, seasonalDoc, nowMs, state = entryState(event, seasonalDoc, nowMs).state) {
+    if (event.isDoubleCP) return true;
+    // Not a Secret Cache: it is earned in play, never bought with CP.
+    return isDrawEntry(event) && event.priceType !== 'secretCache' && state === 'live' && doubleCpLive(seasonalDoc, nowMs);
+}
+
+// The live or upcoming sale and offer rows tied to one draw (utils/salesOffers.js saleDrawTitle).
+function salesForDraw(event, seasonalDoc, nowMs) {
+    const { saleDrawTitle } = require('../utils/salesOffers');
+    return (seasonalDoc.calendar || []).filter(r => isSaleRow(r) && entryState(r, seasonalDoc, nowMs).state === 'live').filter(r => {
+        const target = saleDrawTitle(r, seasonalDoc);
+        return target && (isSameDrawTitle(target, event.title) || (event.rowTitle && isSameDrawTitle(target, event.rowTitle)));
+    });
+}
+
 // One entry: a status dot, the name, and a small line saying where it stands (2026-10-21 14:34 EDT, his mock G, after mocks A–F in #testing-spam): green live, white upcoming or undated, red with the name struck through once it is over. The small line is padded with the `blank` emoji so it sits under the name (2026-10-23 14:35 EDT, Harkirat: "instead of the invisible character, just use :blank: emoji"; two blank braille characters before that), then an en space (U+2002), which lines it up under the name (2026-10-23 14:43 EDT, his pick of four paddings in #testing-spam): Discord indents nothing in small text, and its own list bullet swallowed the line (his "Indent didn't work"). An entry with no usable date reads "Releases TBA", never a raw `<t:NaN:D>` (2026-10-20). Replaces the 2026-07-31 calendar_update_ui.json shape (`**✦ title**` over a `b1` date range).
 function buildEntryLine(event, seasonalDoc, nowMs = Date.now()) {
     const { state, startMs, endMs } = entryState(event, seasonalDoc, nowMs);
@@ -113,11 +136,16 @@ function buildEntryLine(event, seasonalDoc, nowMs = Date.now()) {
     else text = `**Live** · ends ${seasonalDoc.bpEndTBD ? 'TBD' : 'with the season'}`;
     const dot = state === 'live' ? emojis.greenDotGlow : state === 'over' ? emojis.redDotGlow : emojis.lightBlueDotGlow;
     // A Double CP row wears the 2X CP emoji (2026-11-11 22:03 EST, Harkirat: "add the emoji beside the calendar event as well"), read at render time so each bot shows its own copy.
-    const cp = event.isDoubleCP && emojis.doubleCp ? ` ${emojis.doubleCp}` : '';
+    // Since 2026-12-10 02:05 EST a live draw also wears it while a Double CP event runs (showsDoubleCp above).
+    const cp = showsDoubleCp(event, seasonalDoc, nowMs, state) && emojis.doubleCp ? ` ${emojis.doubleCp}` : '';
+    // A draw wears the badge of a sale or offer running for it, and the sale's line names its draw (2026-12-10 02:05 EST, utils/salesOffers.js).
+    const forThis = isDrawEntry(event) && state === 'live' ? salesForDraw(event, seasonalDoc, nowMs) : [];
+    const target = isSaleRow(event) ? require('../utils/salesOffers').saleDrawTitle(event, seasonalDoc) : '';
+    if (target) text += ` · for ${target}`;
     // A sale wears the sale emoji the same way (2026-12-06 19:58 EST), only once the app really has it (emojiReady).
-    const sale = event.isSale && require('../utils/emojiReady')(emojis.sale) ? ` ${emojis.sale}` : '';
+    const sale = (event.isSale || forThis.some(r => r.isSale)) && require('../utils/emojiReady')(emojis.sale) ? ` ${emojis.sale}` : '';
     // An offer wears the % badge (2026-12-09 20:49 EST, his split of offers from sales).
-    const offer = event.isOffer && require('../utils/emojiReady')(emojis.offer) ? ` ${emojis.offer}` : '';
+    const offer = (event.isOffer || forThis.some(r => r.isOffer)) && require('../utils/emojiReady')(emojis.offer) ? ` ${emojis.offer}` : '';
     const title = state === 'over' ? `~~**${event.title}**~~${cp}${sale}${offer}` : `**${event.title}**${cp}${sale}${offer}`;
     return `${dot} ${title}\n-# ${emojis.blank}\u2002${text}`;
 }
@@ -150,7 +178,8 @@ function buildSectionComponent(headingLine, entries, seasonalDoc, collapseEnded 
     // Over budget, whole entries are dropped from the end (the furthest upcoming), never cut mid-line: the old character slice could split an emoji mention or a timestamp tag in half (2026-12-09 21:27 EST).
     if (body.length > budget) {
         let keep = lines.length;
-        const more = n => `\n-# …and ${n} more. Pick a filter to see ${n === 1 ? 'it' : 'them'}.`;
+        // Bold (2026-12-10 02:05 EST, his ask).
+        const more = n => `\n-# **…and ${n} more. Pick a filter to see ${n === 1 ? 'it' : 'them'}.**`;
         while (keep > 0 && [...moreLine, ...lines.slice(0, keep)].join('\n').length + more(lines.length - keep).length > budget) keep--;
         body = [...moreLine, ...lines.slice(0, keep)].join('\n') + more(lines.length - keep);
     }
@@ -158,16 +187,19 @@ function buildSectionComponent(headingLine, entries, seasonalDoc, collapseEnded 
 }
 
 // The three pages, in pager order. `emojiKey` is a NAME looked up in `emojis` at render time, never the emoji value: this table is module-level, and a value captured here would keep the PROD id the dev bot cannot show (scripts/checkEmojiCaptures.js, 2026-08-07). The heading for page 2 reads "Game Modes"; the filter calls it "Playlists & Modes", his wording.
+// Since 2026-12-10 02:05 EST (his ask: "separate draws into their own pages for new/returning draws"): page 0 is New Draws and page 4 Returning Draws, numbered so every posted custom_id keeps its page (calpage_0 was the old Draws page, and lands on New Draws).
 const PAGE_DEFS = [
-    { page: 0, label: 'Draws', emojiKey: 'newDraws' },
+    { page: 0, label: 'New Draws', emojiKey: 'newDraws' },
     { page: 1, label: 'Events', emojiKey: 'events' },
     { page: 2, label: 'Modes', emojiKey: 'modes' },
     // The Today page (2026-10-23 13:05 EDT, Harkirat: /calendar opens on it). Numbered 3 so the three timeline pages keep the numbers every posted custom_id already carries; PAGE_ORDER puts it first.
-    { page: 3, label: 'Today', emojiKey: 'calendar' }
+    { page: 3, label: 'Today', emojiKey: 'calendar' },
+    { page: 4, label: 'Returning', emojiKey: 'returningDraws' }
 ];
+const RETURNING_PAGE = 4;
 
 // Per-page banner fields (added 2026-07-31 17:20 EDT, the notes file follow-up) -- indexed by the same numeric page used everywhere else in this file. Blank/'' = show nothing for that page, not a placeholder -- see utils/calendarBannerCache.js + /manage's "Banners" action.
-const BANNER_FIELDS_BY_PAGE = ['drawsBannerUrl', 'eventsBannerUrl', 'playlistsBannerUrl'];
+const BANNER_FIELDS_BY_PAGE = ['drawsBannerUrl', 'eventsBannerUrl', 'playlistsBannerUrl', null, 'drawsBannerUrl'];
 
 // THE FILTER (2026-10-21 15:32 EDT, Harkirat: "change the toggle buttons to a filter dropdown menu instead? with Live, Past/Ended, Upcoming, Lucky Draws, Special Events, Playlists & Modes as the filter options? lets still keep draws/events/modes seperated on 3 pages tho. and we can add a pagination row above the filter dropdown (loops pagination)"). One multi-select replaces the Draws / Events / Modes buttons. Its picks are a bit mask that rides in every custom_id, because nothing about the filter is saved:
 //   - the three STATUS picks keep only the entries in those states (none picked = every state; an undated entry counts as Upcoming);
@@ -179,17 +211,20 @@ const FILTER_OPTIONS = [
     { value: 'live', bit: 1, label: 'Active now', emojiKey: 'greenDotGlow', description: 'Live in the game right now' },
     { value: 'over', bit: 2, label: 'Past/Ended', emojiKey: 'redDotGlow', description: 'Already finished this season' },
     { value: 'soon', bit: 4, label: 'Upcoming', emojiKey: 'lightBlueDotGlow', description: "Hasn't started yet" },
-    { value: 'draws', bit: 8, label: 'Lucky Draws', emojiKey: 'newDraws', description: 'Draws releasing this season' },
-    { value: 'events', bit: 16, label: 'Special Events', emojiKey: 'events', description: 'Special Events this season' },
+    // New and Returning are two pages since 2026-12-10 02:05 EST; `draws` keeps its value and bit so posted masks still read, and now means New Draws.
+    { value: 'draws', bit: 8, label: 'New Draws', emojiKey: 'newDraws', description: 'New draws and secret caches this season' },
+    { value: 'returning', bit: 128, label: 'Returning Draws', emojiKey: 'returningDraws', description: 'Draws back from an earlier season' },
+    // "Events and Sales" (his label, 2026-12-10 02:05 EST): the page has Events and Sales & Offers.
+    { value: 'events', bit: 16, label: 'Events and Sales', emojiKey: 'events', description: 'Events, sales and offers this season' },
     { value: 'modes', bit: 32, label: 'Playlists & Modes', emojiKey: 'modes', description: 'Playlists & Game Modes this season' }
 ];
 const STATE_BITS = 7;
-const PAGE_BIT = [8, 16, 32];
+const PAGE_BITS = { 0: 8, 1: 16, 2: 32, 3: 64, 4: 128 };
 const STATE_BIT = { live: 1, over: 2, soon: 4, tba: 4 };
 
 // Every way a filter arrives, as a mask: a number from a custom_id, the slash `filter` choice ('all'|'over'|'live'|'soon'), or 'active' from a panel posted before 2026-10-21 (the old `view:Active/Upcoming`, which is Live + Upcoming).
 function filterMask(filterMode) {
-    if (typeof filterMode === 'number' && Number.isFinite(filterMode)) return filterMode & 127;
+    if (typeof filterMode === 'number' && Number.isFinite(filterMode)) return filterMode & 255;
     if (filterMode === 'active') return 1 | 4;
     const opt = FILTER_OPTIONS.find(o => o.value === filterMode);
     return opt ? opt.bit : 0;
@@ -199,9 +234,9 @@ function filterMask(filterMode) {
 const TODAY_BIT = 64;
 const TODAY_PAGE = 3;
 // Today first, then the timeline pages (12:25 EDT: "should we make today calendar's landing").
-const PAGE_ORDER = [TODAY_PAGE, 0, 1, 2];
-const pageBit = p => (p === TODAY_PAGE ? TODAY_BIT : PAGE_BIT[p]);
-const ANY_PAGE_BITS = 8 | 16 | 32 | TODAY_BIT;
+const PAGE_ORDER = [TODAY_PAGE, 0, RETURNING_PAGE, 1, 2];
+const pageBit = p => PAGE_BITS[p];
+const ANY_PAGE_BITS = 8 | 16 | 32 | TODAY_BIT | 128;
 
 // The pages the pager walks under a mask, in order: every page when no page is picked.
 const visiblePages = mask => PAGE_ORDER.filter(p => !(mask & ANY_PAGE_BITS) || (mask & pageBit(p)));
@@ -253,12 +288,15 @@ function buildContainer(seasonalDoc, page = 0, accentColor = PRESET_ACCENT, isEp
         : entries;
 
     const allDrawEntries = getDrawSectionEntries(seasonalDoc).sort(sortByDate);
-    const allEventEntries = seasonalDoc.calendar.filter(e => e.category === 'event' || !e.category).sort(sortByDate);
+    // Sales and offers are their own section (his ask, 2026-12-10 02:05 EST: Events split into "Events" and "Sales & Offers").
+    const allSaleEntries = seasonalDoc.calendar.filter(isSaleRow).sort(sortByDate);
+    const allEventEntries = seasonalDoc.calendar.filter(e => (e.category === 'event' || !e.category) && !isSaleRow(e)).sort(sortByDate);
     const allPlaylistEntries = seasonalDoc.calendar.filter(e => e.category === 'playlist').sort(sortByDate);
-    const totalEntryCount = allDrawEntries.length + allEventEntries.length + allPlaylistEntries.length;
+    const totalEntryCount = allDrawEntries.length + allEventEntries.length + allSaleEntries.length + allPlaylistEntries.length;
 
     const drawEntries = applyFilter(allDrawEntries);
     const eventEntries = applyFilter(allEventEntries);
+    const saleEntries = applyFilter(allSaleEntries);
     const playlistEntries = applyFilter(allPlaylistEntries);
 
     // A page the filter leaves out falls back to the first page it keeps.
@@ -270,7 +308,7 @@ function buildContainer(seasonalDoc, page = 0, accentColor = PRESET_ACCENT, isEp
     // The Today page: /today's sections plus the next 2 days, under this command's title, pager and filter (commands/today.js). A type pick narrows it (option C); the status picks do not.
     if (safePage === TODAY_PAGE) {
         const { fitMessage, seasonTeaser } = require('./today');
-        const types = new Set([[8, 'draw'], [16, 'event'], [32, 'playlist']].filter(([bit]) => mask & bit).map(([, t]) => t));
+        const types = new Set([[8, 'draw'], [128, 'draw'], [16, 'event'], [32, 'playlist']].filter(([bit]) => mask & bit).map(([, t]) => t));
         const titleText = withCaptionEmoji(buildTitleBlock(seasonTitle, emojis.calendar, 'Season Calendar', 2), seasonEmojiFor(seasonalDoc.currentSeasonTitle, seasonalDoc.currentSeasonEmoji));
         const teaser = seasonTeaser(seasonalDoc, nowMs);
         if (teaser) titleText.content += `\n${teaser}`;
@@ -303,31 +341,45 @@ function buildContainer(seasonalDoc, page = 0, accentColor = PRESET_ACCENT, isEp
     };
     const emptyPage = (headingLine, label, emoji, allEntries) => ({ type: 10, content: `${headingLine}\n${noteFor(label, emoji, allEntries)}` });
 
-    if (safePage === 0) {
-        // NEW/RETURNING DRAWS soft-split (notes follow-up, 2026-07-31 14:00 EDT) -- replaces the old single "Draws" heading entirely; each sub-heading carries its own matching emoji (emojiMap.js's existing newDraws/returningDraws icons, already used elsewhere in the bot for this exact New/Returning distinction).
-        const newDrawEntries = drawEntries.filter(e => e.drawType === 'new');
-        const returningDrawEntries = drawEntries.filter(e => e.drawType === 'returning');
-        // The two sections share PAGE_SECTIONS_BUDGET, split by how much each holds, so a long Returning list cannot push the page past Discord's 4,000.
-        const build = (budgetNew, budgetRet) => [buildSectionComponent(sectionHeading(emojis.newDraws, 'New Draws'), newDrawEntries, seasonalDoc, !states, nowMs, budgetNew), buildSectionComponent(sectionHeading(emojis.returningDraws, 'Returning Draws'), returningDrawEntries, seasonalDoc, !states, nowMs, budgetRet)];
-        let [newSection, returningSection] = build(Infinity, Infinity);
-        const lenNew = newSection?.content.length || 0, lenRet = returningSection?.content.length || 0;
-        if (lenNew + lenRet > PAGE_SECTIONS_BUDGET) {
-            const budgetNew = Math.max(800, Math.floor(PAGE_SECTIONS_BUDGET * lenNew / (lenNew + lenRet)));
-            [newSection, returningSection] = build(budgetNew, PAGE_SECTIONS_BUDGET - budgetNew);
+    // The sections of one page share PAGE_SECTIONS_BUDGET (2026-12-10 02:05 EST: the New Draws page holds three): each keeps all it needs while that fits its fair share, and the longer ones split what is left.
+    const buildPage = (specs) => {
+        const at = budgets => specs.map((sp, i) => buildSectionComponent(sectionHeading(sp.emoji, sp.label), sp.entries, seasonalDoc, !states, nowMs, budgets[i]));
+        let built = at(specs.map(() => Infinity));
+        const lens = built.map(c => c?.content.length || 0);
+        if (lens.reduce((x, y) => x + y, 0) > PAGE_SECTIONS_BUDGET) {
+            const budgets = specs.map(() => 0);
+            let left = PAGE_SECTIONS_BUDGET;
+            const order = lens.map((n, i) => i).sort((x, y) => lens[x] - lens[y]);
+            order.forEach((i, k) => { budgets[i] = Math.min(lens[i], Math.floor(left / (order.length - k))); left -= budgets[i]; });
+            built = at(budgets);
         }
-        if (!newSection && !returningSection) {
-            calendarComponents.push(emptyPage(sectionHeading(emojis.newDraws, 'Lucky Draws'), 'Lucky Draws', emojis.newDraws, allDrawEntries));
-        } else {
-            // A sub-section left empty keeps its heading with the empty line under it, rather than vanishing (2026-11-01, the /draws class).
-            const allNew = allDrawEntries.filter(e => e.drawType === 'new'), allReturning = allDrawEntries.filter(e => e.drawType === 'returning');
-            calendarComponents.push(newSection || emptyPage(sectionHeading(emojis.newDraws, 'New Draws'), 'New Draws', emojis.newDraws, allNew));
-            // Small spacing between sections; large is kept for the title and the footer (2026-10-21 16:15 EDT, Harkirat: "the middle ones can have small spacing").
-            calendarComponents.push({ type: 14, spacing: 1, divider: true });
-            calendarComponents.push(returningSection || emptyPage(sectionHeading(emojis.returningDraws, 'Returning Draws'), 'Returning Draws', emojis.returningDraws, allReturning));
-        }
+        return built;
+    };
+    // Small spacing between sections; large is kept for the title and the footer (2026-10-21 16:15 EDT, Harkirat: "the middle ones can have small spacing"). A page with nothing to show keeps its main section's heading with the empty note (`main`).
+    const pushSections = (specs, main) => {
+        const built = buildPage(specs);
+        let shown = 0;
+        built.forEach(c => { if (!c) return; if (shown) calendarComponents.push({ type: 14, spacing: 1, divider: true }); calendarComponents.push(c); shown++; });
+        if (!shown) calendarComponents.push(emptyPage(sectionHeading(main.emoji, main.label), main.label, main.emoji, main.all));
+    };
+    const saleEmoji = require('../utils/emojiReady')(emojis.sale) ? emojis.sale : emojis.events;
+
+    if (safePage === 0 || safePage === RETURNING_PAGE) {
+        // NEW AND RETURNING DRAWS ARE TWO PAGES (2026-12-10 02:05 EST, his ask). Each opens with the sales and offers running or coming (his "sales/offers might fit as a subsection above new draws and returning draws ... on both pages the same"); an ended one shows only when Past/Ended is picked, since there it is a heads-up, not a record. New Draws then has its Secret Cache weapons, grindable free rewards, ahead of the draws (my call between New Draws and Events: /draws keeps them with the new draws, so the calendar does too).
+        const kind = safePage === 0 ? 'new' : 'returning';
+        const isCache = e => e.priceType === 'secretCache';
+        const mine = drawEntries.filter(e => e.drawType === kind), allMine = allDrawEntries.filter(e => e.drawType === kind);
+        const sales = (states & 2) ? saleEntries : saleEntries.filter(e => entryState(e, seasonalDoc, nowMs).state !== 'over');
+        const main = kind === 'new'
+            ? { emoji: emojis.newDraws, label: 'New Draws', entries: mine.filter(e => !isCache(e)), all: allMine.filter(e => !isCache(e)) }
+            : { emoji: emojis.returningDraws, label: 'Returning Draws', entries: mine, all: allMine };
+        const specs = [{ emoji: saleEmoji, label: 'Sales & Offers', entries: sales }];
+        if (kind === 'new') specs.push({ emoji: emojis.legendary, label: 'Secret Cache', entries: mine.filter(isCache) });
+        specs.push(main);
+        pushSections(specs, main);
     } else if (safePage === 1) {
-        const eventSection = buildSectionComponent(sectionHeading(emojis.events, 'Special Events'), eventEntries, seasonalDoc, !states, nowMs);
-        calendarComponents.push(eventSection || emptyPage(sectionHeading(emojis.events, 'Special Events'), 'Special Events', emojis.events, allEventEntries));
+        const main = { emoji: emojis.events, label: 'Events', entries: eventEntries, all: allEventEntries };
+        pushSections([main, { emoji: saleEmoji, label: 'Sales & Offers', entries: saleEntries }], main);
     } else {
         const playlistSection = buildSectionComponent(sectionHeading(emojis.modes, 'Playlists & Game Modes'), playlistEntries, seasonalDoc, !states, nowMs);
         calendarComponents.push(playlistSection || emptyPage(sectionHeading(emojis.modes, 'Playlists & Game Modes'), 'Playlists & Game Modes', emojis.modes, allPlaylistEntries));
@@ -363,7 +415,7 @@ module.exports = {
         .setDescription("View this season's in-game event timeline")
         // `page`/`filter` are one-off, per-invocation overrides only -- neither is saved anywhere. `filter` was `view` (All Events / Active/Upcoming Only) until 2026-10-21 15:32 EDT (Harkirat: "view -> filter ... change the sub-options to \"Full timeline\", \"past/ended\", \"live right now\", \"upcoming\""). Its old /settings-saved default (`calendarEventFilter`) was SILENCED 2026-08-15 13:01 EDT.
         .addStringOption(option => option.setName('page').setDescription('Jump directly to a specific page').addChoices(
-            { name: 'Today', value: 'today' }, { name: 'Draws', value: 'draws' }, { name: 'Events', value: 'events' }, { name: 'Playlists & Modes', value: 'playlists' }
+            { name: 'Today', value: 'today' }, { name: 'New Draws', value: 'draws' }, { name: 'Returning Draws', value: 'returning' }, { name: 'Events and Sales', value: 'events' }, { name: 'Playlists & Modes', value: 'playlists' }
         ))
         .addStringOption(option => option.setName('filter').setDescription('Show the full timeline, or only past, live or upcoming entries').addChoices(
             { name: 'Full Timeline', value: 'all' }, { name: 'Past/Ended', value: 'over' }, { name: 'Active Now', value: 'live' }, { name: 'Upcoming', value: 'soon' }
@@ -385,6 +437,10 @@ module.exports = {
     // Exported for /bot analytics' change-detail panel: buildEntryLine is the CANONICAL renderer for one calendar row (rule D -- never re-describe a record), and isEventEnded is the ONLY thing that decides whether /calendar's Active/Upcoming view still shows it. A second, hand-rolled date comparison over there would drift from this one and then confidently state the opposite.
     buildEntryLine,
     isEventEnded,
+    // For commands/today.js: the same Double CP and sale marks (2026-12-10 02:05 EST).
+    showsDoubleCp,
+    isSaleRow,
+    RETURNING_PAGE,
 
     // filterOverride: the filter mask a pager button or the filter dropdown carries (or 'active' from a panel posted before 2026-10-21); a slash `filter` still wins.
     async execute(interaction, pageOverride = null, filterOverride = null) {
@@ -413,7 +469,7 @@ module.exports = {
         const filterMode = filterChoice || filterOverride || 'all';
 
         // `page` (added 2026-07-31 14:20 EDT) is the same kind of one-off override -- only consulted when pageOverride wasn't already supplied by a button click (buildSyntheticInteraction callers always pass an explicit numeric page). Maps the option's word value to the numeric page index buildContainer expects.
-        const PAGE_OPTION_TO_INDEX = { today: TODAY_PAGE, draws: 0, events: 1, playlists: 2 };
+        const PAGE_OPTION_TO_INDEX = { today: TODAY_PAGE, draws: 0, returning: RETURNING_PAGE, events: 1, playlists: 2 };
         let targetPage = pageOverride;
         if (targetPage === null) {
             const pageChoice = interaction.isChatInputCommand() ? interaction.options.getString('page') : null;

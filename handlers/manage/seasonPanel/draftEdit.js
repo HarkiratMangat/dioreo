@@ -133,8 +133,8 @@ function rowFromFields(interaction) {
     if (errors.length) return { error: `Needs ${errors.join(', ')}.` };
     // "sale" / "offer" in the Section box, as the live calendar box reads it (2026-12-09 20:49 EST): the box prefills them, so an edit that left the word alone keeps the emoji.
     const cat = field(interaction, 'category');
-    const isSale = /^\s*sale/i.test(cat), isOffer = /^\s*offer/i.test(cat);
-    return { row: { title, date: start, endDate: end, isOngoing: ongoing, category: isSale || isOffer ? 'event' : normalizeCalendarCategory(cat, title), isDoubleCP: /^y/i.test(field(interaction, 'double_cp').trim()), isSale, isOffer } };
+    const { isSale, isOffer, forDraw } = require('../../../utils/salesOffers').readSectionBox(cat);
+    return { row: { title, date: start, endDate: end, isOngoing: ongoing, category: isSale || isOffer ? 'event' : normalizeCalendarCategory(cat, title), isDoubleCP: /^y/i.test(field(interaction, 'double_cp').trim()), isSale, isOffer, forDraw } };
 }
 
 // ---------- one draft draw ----------

@@ -115,7 +115,7 @@ function planCalendar(draft, raw, { strict = false } = {}) {
             const old = matchIn(stored, row.title, { strict });
             if (!old) { out.added.push({ row }); continue; }
             // The paste format has no sale or offer mark, so a pasted row keeps the stored row's (2026-12-09 20:49 EST).
-            row.isSale = Boolean(old.isSale); row.isOffer = Boolean(old.isOffer);
+            row.isSale = Boolean(old.isSale); row.isOffer = Boolean(old.isOffer); row.forDraw = old.forDraw || '';
             const diff = [];
             if (old.title !== row.title) diff.push('title');
             if (day(old.date) !== day(row.date)) diff.push('start');

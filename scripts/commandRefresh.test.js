@@ -208,7 +208,7 @@ t('/calendar: a looping pager over the pages the filter keeps, and a filter drop
     const json = (page, mode) => JSON.stringify(calendar.buildContainer(doc, page, undefined, false, mode));
     const select = JSON.parse(json(1, 0)).flatMap(c => c.components || []).flatMap(c => c.components || []).find(c => c.type === 3);
     // Today joined first on 2026-10-23 11:48 EDT (his ask), and is a page pick since 13:05 EDT (scripts/today.test.js).
-    assert.deepStrictEqual(select.options.map(o => o.label), ['Today', 'Active now', 'Past/Ended', 'Upcoming', 'Lucky Draws', 'Special Events', 'Playlists & Modes']);
+    assert.deepStrictEqual(select.options.map(o => o.label), ['Today', 'Active now', 'Past/Ended', 'Upcoming', 'New Draws', 'Returning Draws', 'Events and Sales', 'Playlists & Modes']);
     assert.strictEqual(select.min_values, 0, 'clearing every pick is the full timeline');
     assert.ok(!/Draws \| Events|"label":"Modes"/.test(json(1, 0)), 'the three page buttons are gone');
     // Statuses filter the entries.
@@ -216,7 +216,8 @@ t('/calendar: a looping pager over the pages the filter keeps, and a filter drop
     assert.ok(liveOnly.includes('Live Event') && !liveOnly.includes('Over Event') && !liveOnly.includes('Soon Event'));
     assert.ok(json(1, 'active').includes('Soon Event') && !json(1, 'active').includes('Over Event'), "an old panel's Active view is Live + Upcoming");
     // Pages: all three loop (Draws <- Events -> Modes); picking Events + Modes walks only those, and a left-out page falls back.
-    assert.deepStrictEqual(json(1, 0).match(/calpage_\d_m0_[pn]/g), ['calpage_0_m0_p', 'calpage_2_m0_n']);
+    // Returning Draws (page 4) sits before Events since 2026-12-10 02:06 EST.
+    assert.deepStrictEqual(json(1, 0).match(/calpage_\d_m0_[pn]/g), ['calpage_4_m0_p', 'calpage_2_m0_n']);
     const mask = calendar.filterMask('events') | calendar.filterMask('modes');
     assert.deepStrictEqual(json(1, mask).match(/calpage_\d_m\d+_[pn]/g), [`calpage_2_m${mask}_p`, `calpage_2_m${mask}_n`]);
     assert.ok(json(0, mask).includes('Live Event'), 'Draws is left out, so it opens on Events');
@@ -225,16 +226,16 @@ t('/calendar: a looping pager over the pages the filter keeps, and a filter drop
     const noMatch = { ...doc, calendar: doc.calendar.filter(e => e.title === 'Over Event') };
     const emptyJson = JSON.stringify(calendar.buildContainer(noMatch, 1, undefined, false, calendar.filterMask('live')));
     // The shared empty note (utils/emptyNote.js, 2026-11-01 14:32 EDT "Work the class!"): what the filter hid, counted, and a Reset Filter that keeps the page.
-    assert.ok(/## [^"]*Special Events.*:Warn:.*Zero \(0\) \*\*Special Events\*\* match this filter\..*`1` ended/.test(emptyJson), emptyJson.slice(0, 600));
+    assert.ok(/## [^"]*Events.*:Warn:.*Zero \(0\) \*\*Events\*\* match this filter\..*`1` ended/.test(emptyJson), emptyJson.slice(0, 600));
     assert.ok(emptyJson.includes('"custom_id":"calpage_1_m0_r"') && emptyJson.includes('Reset Filter'), 'a filtered page carries Reset Filter back to the same page');
     assert.ok(!JSON.stringify(calendar.buildContainer(doc, 1, undefined, false, 'all')).includes('Reset Filter'), 'no Reset Filter without a filter');
     const bare = JSON.stringify(calendar.buildContainer({ ...doc, calendar: [] }, 1, undefined, false, 'all'));
-    assert.ok(bare.includes('Zero (0) **Special Events** this season.'), 'nothing at all: says so, without a filter line');
+    assert.ok(bare.includes('Zero (0) **Events** this season.'), 'nothing at all: says so, without a filter line');
     const navCalendar = (mode) => JSON.parse(json(1, mode)).find(c => c.type === 1 && c.components.some(b => b.custom_id === 'nav_calendar')).components.find(b => b.custom_id === 'nav_calendar');
     assert.deepStrictEqual([navCalendar(calendar.filterMask('live')).label, navCalendar(calendar.filterMask('live')).style, !!navCalendar(calendar.filterMask('live')).disabled], ['Full Calendar', 1, false], 'filtered: a live blurple Full Calendar');
     assert.deepStrictEqual([navCalendar(0).label, !!navCalendar(0).disabled], ['Calendar', true], 'unfiltered: the usual disabled Calendar');
     // The pager names the page, so the "Viewing ..." hint is gone (2026-10-21 16:21 EDT).
-    assert.ok(json(1, 0).includes('"label":"Events · 3/4"') && !json(1, 0).includes('Viewing'), 'Today is page 1 of 4 since 2026-10-23 13:05 EDT');
+    assert.ok(json(1, 0).includes('"label":"Events · 4/5"') && !json(1, 0).includes('Viewing'), 'Today is page 1 of 5 since 2026-12-10 (New and Returning Draws split)');
     // Ended entries fold to the 3 most recent only in a section of 5 or more (2026-10-21 16:34 EDT), and never once Past/Ended is picked.
     const D = 864e5, ev = (title, s, e) => ({ title, category: 'event', date: new Date(now + s * D), endDate: new Date(now + e * D) });
     const ended4 = [ev('E1', -30, -20), ev('E2', -25, -15), ev('E3', -14, -8), ev('E4', -9, -3)];
