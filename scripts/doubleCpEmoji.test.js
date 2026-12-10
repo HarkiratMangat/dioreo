@@ -19,3 +19,22 @@ const live = { title: 'Mothership Secret Cache', date: new Date('2026-11-10T00:0
 assert.ok(cal.buildEntryLine({ ...live, isOngoing: false }, doc, now).includes('end TBA'), 'TBA end');
 assert.ok(!cal.buildEntryLine({ ...live, isOngoing: true }, doc, now).includes('TBA'), 'an All Season row is not TBA');
 console.log('  ✓ a live row with no announced end reads end TBA');
+
+// The Draws page stays under Discord's 4,000 characters however many draws a season holds (2026-12-09 21:27 EST: Season 11's draft measured 4,879 and Discord refused the page), dropping whole entries, never cutting a line.
+{
+    const big = { bpStart: new Date('2026-12-10T00:00:00Z'), bpEnd: new Date('2027-01-13T00:00:00Z'), calendar: [], newDraws: [], returningDraws: [] };
+    for (let i = 0; i < 40; i++) {
+        const t = `Returning Draw Number ${i} With A Long Title`, start = new Date(Date.UTC(2026, 11, 10 + (i % 30)));
+        big.returningDraws.push({ title: t, date: start, items: [] });
+        big.calendar.push({ title: t, category: 'draw', date: start, endDate: new Date(start.getTime() + 14 * 86400000), isOngoing: false });
+        if (i < 15) { const n = `New Draw ${i} Title`; big.newDraws.push({ title: n, date: start, items: [] }); big.calendar.push({ title: n, category: 'draw', date: start, endDate: new Date(start.getTime() + 14 * 86400000), isOngoing: false }); }
+    }
+    const texts = [];
+    const walk = x => { if (Array.isArray(x)) return x.forEach(walk); if (x && typeof x === 'object') { if (x.type === 10) texts.push(x.content); Object.values(x).forEach(walk); } };
+    walk(JSON.parse(JSON.stringify(cal.buildContainer(big, 0, undefined, true, 'all', null, { nowMs: Date.parse('2026-12-10T12:00:00Z') }))));
+    const total = texts.reduce((n, t) => n + t.length, 0);
+    assert.ok(total <= 4000, `the Draws page holds ${total} characters, over Discord's 4,000`);
+    assert.ok(texts.some(t => /…and \d+ more\. Pick a filter/.test(t)), 'the hidden entries are counted');
+    assert.ok(!texts.join('\n').split('\n').some(l => /<t:\d*$|<a?:\w*$/.test(l)), 'no line ends inside a timestamp or emoji tag');
+    console.log(`  ✓ a 55-draw season's Draws page fits Discord's 4,000 characters (${total})`);
+}

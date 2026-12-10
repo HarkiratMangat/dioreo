@@ -25,6 +25,8 @@ const PRESET_ACCENT = 3821672; // Slate Harbor (#3A5068) — 1st nav button (Cal
 
 // A Text Display's `content` caps at 4000 characters. Real seasonal calendars are nowhere near this (a season's whole timeline is a few dozen entries at most), so this is a safety net, not a real chunking system -- if a section ever legitimately overflows it, truncate with a "+N more" note rather than risk the whole message failing to send.
 const SECTION_CHAR_BUDGET = 3800;
+// 🔴 THE PAGE, NOT THE SECTION, IS WHAT DISCORD CAPS (2026-12-09 21:27 EST): the Draws page holds two sections, and Season 11's staged draft measured 1,696 + 3,035 characters, 4,879 with the title, so Discord refused the whole page (COMPONENT_DISPLAYABLE_TEXT_SIZE_EXCEEDED: "5001 characters of text (4,000 at most)" on the dev bot's staged view). Season 10's live page was 2,935, which is why nothing had failed yet. The Draws page's two sections now share this budget; the title, caption and season line fit in the ~250 left.
+const PAGE_SECTIONS_BUDGET = 3600;
 
 // An "All Season" event has no fixed end date of its own -- it runs until the Battle Pass ends (see the rangeText logic below), so an ongoing event only counts as "ended" once bpEnd has both been set AND passed. TBD (added 2026-07-31 14:00 EDT, notes follow-up) means the admin explicitly doesn't know the end date yet -- treated as running INDEFINITELY (never "ended"), distinct from "not set yet" (still falls back to the old bpEnd-unset behavior).
 //
@@ -131,7 +133,7 @@ const ENDED_SHOWN = 3;
 const FOLD_FROM = 5;
 
 // One Text Display per section (heading + entries together) -- Discord renders visible vertical margin BETWEEN components, not between lines inside one, so keeping heading+content in a single component is what keeps a section visually tight instead of looking like two floating pieces.
-function buildSectionComponent(headingLine, entries, seasonalDoc, collapseEnded = false, nowMs = Date.now()) {
+function buildSectionComponent(headingLine, entries, seasonalDoc, collapseEnded = false, nowMs = Date.now(), budget = SECTION_CHAR_BUDGET) {
     if (entries.length === 0) return null;
     let shown = entries, hiddenCount = 0;
     if (collapseEnded && entries.length >= FOLD_FROM) {
@@ -143,9 +145,14 @@ function buildSectionComponent(headingLine, entries, seasonalDoc, collapseEnded 
     }
     // Shaped like an entry (dot, bold line, small indented line) so it reads as part of the list; as one small line it wrapped and floated above it on a phone (2026-10-21 16:28 EDT, Harkirat: "Text looks odd at the top?").
     const moreLine = hiddenCount ? [`${emojis.redDotGlow} **\`+${hiddenCount}\`** **more ended**\n-# ${emojis.blank}\u2002Pick **Past/Ended** in the filter to see ${hiddenCount === 1 ? 'it' : 'them'}`] : [];
-    let body = [...moreLine, ...shown.map(e => buildEntryLine(e, seasonalDoc, nowMs))].join('\n');
-    if (body.length > SECTION_CHAR_BUDGET) {
-        body = body.slice(0, SECTION_CHAR_BUDGET) + `\n-# …and more (too many entries to show at once).`;
+    const lines = shown.map(e => buildEntryLine(e, seasonalDoc, nowMs));
+    let body = [...moreLine, ...lines].join('\n');
+    // Over budget, whole entries are dropped from the end (the furthest upcoming), never cut mid-line: the old character slice could split an emoji mention or a timestamp tag in half (2026-12-09 21:27 EST).
+    if (body.length > budget) {
+        let keep = lines.length;
+        const more = n => `\n-# …and ${n} more. Pick a filter to see ${n === 1 ? 'it' : 'them'}.`;
+        while (keep > 0 && [...moreLine, ...lines.slice(0, keep)].join('\n').length + more(lines.length - keep).length > budget) keep--;
+        body = [...moreLine, ...lines.slice(0, keep)].join('\n') + more(lines.length - keep);
     }
     return { type: 10, content: `${headingLine}\n${body}` };
 }
@@ -300,8 +307,14 @@ function buildContainer(seasonalDoc, page = 0, accentColor = PRESET_ACCENT, isEp
         // NEW/RETURNING DRAWS soft-split (notes follow-up, 2026-07-31 14:00 EDT) -- replaces the old single "Draws" heading entirely; each sub-heading carries its own matching emoji (emojiMap.js's existing newDraws/returningDraws icons, already used elsewhere in the bot for this exact New/Returning distinction).
         const newDrawEntries = drawEntries.filter(e => e.drawType === 'new');
         const returningDrawEntries = drawEntries.filter(e => e.drawType === 'returning');
-        const newSection = buildSectionComponent(sectionHeading(emojis.newDraws, 'New Draws'), newDrawEntries, seasonalDoc, !states, nowMs);
-        const returningSection = buildSectionComponent(sectionHeading(emojis.returningDraws, 'Returning Draws'), returningDrawEntries, seasonalDoc, !states, nowMs);
+        // The two sections share PAGE_SECTIONS_BUDGET, split by how much each holds, so a long Returning list cannot push the page past Discord's 4,000.
+        const build = (budgetNew, budgetRet) => [buildSectionComponent(sectionHeading(emojis.newDraws, 'New Draws'), newDrawEntries, seasonalDoc, !states, nowMs, budgetNew), buildSectionComponent(sectionHeading(emojis.returningDraws, 'Returning Draws'), returningDrawEntries, seasonalDoc, !states, nowMs, budgetRet)];
+        let [newSection, returningSection] = build(Infinity, Infinity);
+        const lenNew = newSection?.content.length || 0, lenRet = returningSection?.content.length || 0;
+        if (lenNew + lenRet > PAGE_SECTIONS_BUDGET) {
+            const budgetNew = Math.max(800, Math.floor(PAGE_SECTIONS_BUDGET * lenNew / (lenNew + lenRet)));
+            [newSection, returningSection] = build(budgetNew, PAGE_SECTIONS_BUDGET - budgetNew);
+        }
         if (!newSection && !returningSection) {
             calendarComponents.push(emptyPage(sectionHeading(emojis.newDraws, 'Lucky Draws'), 'Lucky Draws', emojis.newDraws, allDrawEntries));
         } else {
