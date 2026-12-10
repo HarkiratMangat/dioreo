@@ -26,7 +26,11 @@ function distinctiveDrawTokens(title) {
 // The same words in any order and case are the same draw, before the distinctive-word count below (2026-10-23 13:31 EDT): Season 9's "Halloween Series Armory" has only one distinctive word, so the two-word rule never matched it even against itself, and /calendar listed it twice (its calendar row and its /draws entry). Word order is ignored so "Halloween Armory Series" matches too.
 const allDrawWords = title => (title || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean).sort().join(' ');
 
+// Two titles that each carry a number and share none are two draws (2026-12-09 21:29 EST): Season 11 runs "2025 World Champs Draw" beside "2026 World Champs Final Draw", which share "world" and "champs", so /calendar showed the 2025 row under the 2026 title and /draws could read the other's dates.
+const numbersIn = t => new Set((String(t || '').match(/\d+/g) || []));
 function isSameDrawTitle(a, b) {
+    const na = numbersIn(a), nb = numbersIn(b);
+    if (na.size && nb.size && ![...na].some(n => nb.has(n))) return false;
     if (allDrawWords(a) && allDrawWords(a) === allDrawWords(b)) return true;
     const tokensA = distinctiveDrawTokens(a);
     const tokensB = distinctiveDrawTokens(b);

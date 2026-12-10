@@ -34,4 +34,10 @@ check('with several fuzzy hits and no exact one, the most shared distinctive wor
     assert.strictEqual(bestDrawMatch([c, d], 'Iron Wolf Gamma Pack'), c);
 });
 
+check('titles that each carry a number and share none are two draws (2026-12-09 21:29 EST, Season 11)', () => {
+    assert.strictEqual(isSameDrawTitle('2025 World Champs Draw', '2026 World Champs Final Draw'), false);
+    assert.strictEqual(isSameDrawTitle('2026 World Champs Final Draw', '2026 World Champs Final Draw'), true);
+    assert.strictEqual(isSameDrawTitle('World Champs Final Draw', '2026 World Champs Final Draw'), true, 'a title with no number still matches');
+});
+
 process.exit(failures ? 1 : 0);
