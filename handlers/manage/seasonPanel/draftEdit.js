@@ -131,7 +131,10 @@ function rowFromFields(interaction) {
     const end = ongoing || tbd ? null : parseAdminEndDate(endRaw);
     const errors = [!title && 'a title', !start && `a start date I can read ("${field(interaction, 'start_date').trim()}")`, !ongoing && !tbd && !end && `an end date I can read ("${endRaw}"), All Season (blank) or TBD`].filter(Boolean);
     if (errors.length) return { error: `Needs ${errors.join(', ')}.` };
-    return { row: { title, date: start, endDate: end, isOngoing: ongoing, category: normalizeCalendarCategory(field(interaction, 'category'), title), isDoubleCP: /^y/i.test(field(interaction, 'double_cp').trim()) } };
+    // "sale" / "offer" in the Section box, as the live calendar box reads it (2026-12-09 20:49 EST): the box prefills them, so an edit that left the word alone keeps the emoji.
+    const cat = field(interaction, 'category');
+    const isSale = /^\s*sale/i.test(cat), isOffer = /^\s*offer/i.test(cat);
+    return { row: { title, date: start, endDate: end, isOngoing: ongoing, category: isSale || isOffer ? 'event' : normalizeCalendarCategory(cat, title), isDoubleCP: /^y/i.test(field(interaction, 'double_cp').trim()), isSale, isOffer } };
 }
 
 // ---------- one draft draw ----------

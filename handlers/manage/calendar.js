@@ -31,12 +31,14 @@ async function addCalendarEvent(interaction) {
     // "sale" in the Section box is an event row that wears the sale emoji (2026-12-06 21:04 EST, so a sale he adds himself matches the ones news triage drafts).
     const catText = interaction.fields.getTextInputValue('category') || '';
     const isSale = /^\s*sale/i.test(catText);
-    const category = isSale ? 'event' : normalizeCalendarCategory(catText, title);
+    // "offer" is an event row that wears the % badge (2026-12-09 20:49 EST); a sale wears the CP-on-fire emoji.
+    const isOffer = /^\s*offer/i.test(catText);
+    const category = isSale || isOffer ? 'event' : normalizeCalendarCategory(catText, title);
     // Lenient Y/N parse (added for /draw calculator's 2X detection) -- blank or anything not starting with "y" is No, matching the modal's own "blank = No" placeholder.
     const isDoubleCP = /^y/i.test(optionalField(interaction, 'double_cp')?.trim() || '');
 
     const result = await commitSet(
-        [{ type: 'calendar.add', payload: { title, date: startDate, endDate, isOngoing, category, isDoubleCP, isSale } }],
+        [{ type: 'calendar.add', payload: { title, date: startDate, endDate, isOngoing, category, isDoubleCP, isSale, isOffer } }],
         { actorId: interaction.user.id }
     );
     if (!result.ok) {
@@ -76,14 +78,15 @@ async function editCalendarEvent(interaction, opts = null) {
         const title = interaction.fields.getTextInputValue('title').trim();
         const catText = interaction.fields.getTextInputValue('category') || '';
         const isSale = /^\s*sale/i.test(catText);
-        const category = isSale ? 'event' : normalizeCalendarCategory(catText, title);
+        const isOffer = /^\s*offer/i.test(catText);
+        const category = isSale || isOffer ? 'event' : normalizeCalendarCategory(catText, title);
         // A box with no Double CP field (the draw end-date prompt) keeps the row's own flag.
         const cpTyped = optionalField(interaction, 'double_cp');
         const isDoubleCP = cpTyped === null ? Boolean(targetEvent.isDoubleCP) : /^y/i.test(cpTyped.trim());
 
         const result = await commitSet(
             [{ type: 'calendar.edit', target: { elementId: targetId },
-               payload: { title, date: parsedStart, endDate: parsedEnd, isOngoing, category, isDoubleCP, isSale } }],
+               payload: { title, date: parsedStart, endDate: parsedEnd, isOngoing, category, isDoubleCP, isSale, isOffer } }],
             { actorId: interaction.user.id }
         );
         if (!result.ok) {

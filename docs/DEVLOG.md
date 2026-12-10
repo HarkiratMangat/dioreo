@@ -331,6 +331,7 @@ The **story** behind the bot: discoveries, bugs and their real root causes, the 
 - 2026-11-23 20:47 EST — The Epic Characters Series Armory: a fourth armory type, and the click-test that found its draw dated at the wrong end (v3.25.0)
 - 2026-12-06 21:24 EST — The next season drafts itself: news triage reads the official season blog and fills the draft every day (v3.26.0)
 - 2026-12-07 15:15 EST — News triage was never read: one live status message replaces a card per post and a daily briefing (v3.27.0)
+- 2026-12-09 21:34 EST — Getting Season 11 live: offers and sales, a page Discord refused, and two titles that looked like one (v3.28.0)
 - *Earlier milestones* `[backfill — expand later from transcripts]`
 
 **Part B — Lessons Ledger (thematic, no dated entries)** — reusable takeaways grouped by theme: War stories / root causes · Walk-backs & reversals · Design decisions & the "why" · Platform / library gotchas · Process lessons / tips · Concerns / open risks · Collaboration insights.
@@ -5241,6 +5242,18 @@ Harkirat, after a month of news triage on prod: "i've never looked at it due it 
 He chose from three mock-ups (a daily digest, shorter cards, one live message). The chosen design is one pinned message, edited in place, with a Needs you list made of counts rather than names, and the per-post cards moved into a thread under it. The first owner ping went out as a sentence and he called it "so prose heavy and ugly" within minutes; it became a small card.
 
 Lesson: measure whether a surface is used before adding to it. Every earlier change added a section, and nothing ever checked that anyone opened a card.
+
+## 2026-12-09 21:34 EST — Getting Season 11 live: offers and sales, a page Discord refused, and two titles that looked like one (v3.28.0)
+
+Getting Season 11 ready to go live turned up four things the bot could not show correctly, each found by looking at the real draft rather than by a test.
+
+Harkirat wanted bundles, store offers and Table Tactics to wear a % badge and discount events like 12 Days of Deals to wear the CP-on-fire coin. The bot had one "sale" flag and its emoji had never reached any app, so nothing showed at all. A row is now an offer or a sale, never both, and the two emoji are on every bot.
+
+Taking screenshots of the draft on the dev bot showed /calendar's Draws page refused outright: Season 11 has enough draws that the page reached 4,879 characters against Discord's 4,000, while each of its two sections stayed under its own budget. Season 10's page was 2,935, which is why it had never failed. The page now shares one budget between its sections and drops whole entries with a count.
+
+The same screenshots showed the 2025 World Champs draw listed under the 2026 title: the title matcher counted two shared words and ignored the years. And rows whose end is not announced read "ends with the season". Both are fixed, and a Secret Cache with no picture now shows none.
+
+Lesson: the per-section budget was a check that looked like a page check. The limit is on the message, so the budget has to be too.
 
 # Part B — Lessons Ledger (thematic)
 

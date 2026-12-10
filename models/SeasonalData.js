@@ -75,7 +75,9 @@ const SeasonalDataSchema = new mongoose.Schema({
         // Marks a live 2X CP event so /draw calculator can offer double-CP pricing without the user having to know an event is on. An explicit flag rather than matching the title text: a title pattern fails SILENTLY the first season the wording changes, and a silent miss here means quoting someone the wrong purchase. Set from /manage's Calendar Add/Edit modal.
         isDoubleCP: { type: Boolean, default: false },
         // A sale (season-auto-draft, 2026-12-06 19:58 EST; his pick of option B): an event row that wears the percent-seal sale emoji on /calendar and /today, as a Double CP row wears 2X CP.
-        isSale: { type: Boolean, default: false }
+        isSale: { type: Boolean, default: false },
+        // An offer (2026-12-09 20:49 EST, Harkirat: "use the % badge for \"offers\" and the cp on fire emoji for \"sales\". so table tactic, the bundle, etc are \"offers\""): an event row that wears the % badge, where a sale (a discount event like 12 Days of Deals) wears the CP-on-fire emoji. At most one of the two.
+        isOffer: { type: Boolean, default: false }
     }],
 
     // Per-page /calendar banners (added 2026-07-31 17:20 EDT, the notes file follow-up) -- ONE banner per page (Draws/Events/Playlists), independently settable via /manage's Calendar "Banners" action. Re-hosted through utils/calendarBannerCache.js (same Cloudinary caching philosophy as draw thumbnails/patch images). Blank/'' = show nothing for that page, not a placeholder.
@@ -131,6 +133,7 @@ const SeasonalDataSchema = new mongoose.Schema({
             // Was missing (v3-pre-release review, finding #2): draft.calendar is a hand-copied duplicate of the LIVE calendar sub-schema above, and never received this field when it was added -- Mongoose silently dropped it, so Promote to Live flattened every staged 2X CP event and /draw calculator quoted normal pricing during a live double-CP window. Keep this in sync with the live calendar sub-schema by hand until the two are extracted into one shared sub-schema (filed as follow-up cleanup).
             isDoubleCP: { type: Boolean, default: false },
             isSale: { type: Boolean, default: false }, // see the live calendar's isSale (2026-12-06 19:58 EST)
+            isOffer: { type: Boolean, default: false }, // see the live calendar's isOffer
             newsSource: { type: new mongoose.Schema({ channelId: String, messageId: String, rank: Number, dated: Boolean, carried: Boolean, noEnd: Boolean, sig: String }, { _id: false }), default: undefined }, // news triage's own rows (2026-11-04 23:59 EST, utils/newsTriage/draftMerge.js): which post wrote it, how good a source, and what it wrote, so a later post may update it and a row he edited is left alone. Draft only: Promote to Live copies into the live lists, whose schema has no such field, so it is dropped there.
         }],
         drawsBannerUrl: { type: String, default: '' },

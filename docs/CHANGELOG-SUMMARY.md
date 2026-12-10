@@ -12,6 +12,10 @@ The short version. For the full technical write-up, see [CHANGELOG.md](CHANGELOG
 
 ---
 
+## v3.28.0 — December 9, 2026
+- **Added:** offers (bundles, store offers, Table Tactics) wear a % badge on `/calendar` and `/today`, and sales wear a CP-on-fire coin.
+- **Fixed:** `/calendar`'s Draws page no longer fails when a season has many draws; the 2025 and 2026 World Champs draws are no longer mixed up; an end not announced yet reads "end TBA".
+
 ## v3.27.0 — December 7, 2026
 - **Changed (internal):** the bot owner's news channel now shows one live status message, with short cards in a thread under it, instead of a card for every post and a daily briefing.
 

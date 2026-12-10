@@ -45,6 +45,9 @@ t('each date line is his template: small text, the dot and what happened, then t
     assert.match(draws.buildDrawSections([{ title: 'X', date: new Date(now - D), items: [] }])[0].components[0].content, /\*\*Live\*\* · since <t:/);
     // A draw with no picture still gets a thumbnail: the "No image yet" placeholder (2026-11-08).
     assert.ok(draws.buildDrawSections([{ title: 'X', date: new Date(now - D), items: [] }])[0].accessory.media.url.includes('site_assets/placeholder-1x1.png'));
+    // A Secret Cache with no picture shows no picture at all, not the placeholder (2026-12-09 20:51 EST, his "don't put any picture. even a pending"); one with a picture keeps it.
+    assert.strictEqual(draws.buildDrawSections([{ title: 'Mothership Secret Cache', date: new Date(now - D), items: [], priceType: 'secretCache', thumbnailUrl: '' }])[0].type, 10, 'a picture-less Secret Cache is text only');
+    assert.strictEqual(draws.buildDrawSections([{ title: 'C', date: new Date(now - D), items: [], priceType: 'secretCache', thumbnailUrl: 'https://x/c.png' }])[0].accessory.media.url, 'https://x/c.png');
 });
 
 t('/draws lists each section in release order, whatever order it was stored in (2026-11-08 12:18 EST, his "unsorted is wrong")', () => {
