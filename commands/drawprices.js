@@ -384,8 +384,8 @@ function buildVaultEntry(regionKey, key) {
             goalLine(`All ${weaponCount} Legendary Weapons`, weapons.reduce((n, r) => n + r.count * r.vouchers, 0)),
             goalLine(`All ${weapons[0].count} Major Weapons`, weapons[0].count * weapons[0].vouchers),
             goalLine(`All ${byId('epic').count} Epic Characters`, byId('epic').count * byId('epic').vouchers),
-            `> **Spin in sets of ${a.spins}:** each Golden Voucher takes ${a.spins} spins. Extra spins carry over to the next voucher, but give nothing until you reach it.`,
-            `> **Bottle Caps:** duplicate rewards turn into Bottle Caps, and ${a.vault.capsPerVoucher} caps trade for 1 extra Golden Voucher. You'll likely have enough vouchers before using every guaranteed spin, so check your caps before buying more.`
+            // His edit (2026-12-11 13:12 EST): the Spin in sets of 30 tip is gone, and Bottle Caps is one line with its trade in bold.
+            `> **Bottle Caps:** duplicate rewards turn into Bottle Caps, and **${a.vault.capsPerVoucher} caps trade for 1 extra Golden Voucher**. You'll likely have enough vouchers before needing to do every set of ${a.spins} spins.`
         ].join('\n')
     ];
 }
