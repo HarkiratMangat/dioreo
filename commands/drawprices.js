@@ -253,7 +253,7 @@ function withInnerDividers(entryGroups, spacing = 1) {
     const components = [];
     entryGroups.forEach((blocks, i) => {
         if (i > 0) components.push({ type: 14, spacing, divider: true });
-        blocks.forEach(content => components.push({ type: 10, content }));
+        blocks.forEach(content => components.push(typeof content === 'string' ? { type: 10, content } : content));
     });
     return components;
 }
@@ -373,11 +373,16 @@ function buildVaultEntry(regionKey, key) {
     // "Main Rewards" names what the vault holds by how it is bought, the weapons split major / minor because they cost differently.
     const holds = [`${weapons[0].count} Major + ${weapons[1].count} Minor Legendary Weapons`, ...rewards.filter(r => !['major', 'minor'].includes(r.id)).map(r => `${r.count} ${r.name}${r.count === 1 ? '' : 's'}`)].join(' · ');
     // HIS LAYOUT (2026-12-11 13:09 EST, Harkirat's mock "try this?"): a `###` bold heading, four text boxes (the price, the spin line, the exchange, Cost to Collect with the two tips), bold labels instead of `###` inside, each goal's name small above its line.
-    const goalLine = (label, vouchers) => `-# **${label}**\n${plural(vouchers, 'Voucher')} · ${formatCP(vouchers * a.spins)} Spins ⌇ ${emojis.cp2} ${cp(vouchers * perVoucher)}`;
+    // His second edit (2026-12-11 13:17 EST): the goal's name and CP on one bold line, its vouchers and spins small under it. His mock wrote the small line on Everything and the name small on the characters; read as one pattern for all four.
+    const goalLine = (label, vouchers) => `**${label}:** ${emojis.cp2} ${cp(vouchers * perVoucher)}\n-# ${plural(vouchers, 'Voucher')} ⌇ ${formatCP(vouchers * a.spins)} Spins`;
+    // A small space, no line, between the spin line, the exchange and Cost to Collect (his `==divider:false small`).
+    const space = { type: 14, spacing: 1, divider: false };
     return [
         `### **${tierIcon(a.tier)} ${a.name.toUpperCase()}**\n> ${emojis.cp2} ${cp(perVoucher)} per Golden Voucher\n-# **Main Rewards:** ${holds}`,
         `\`${formatCP(perSpin)} CP\` x ${a.spins} Spins = ${cp(perVoucher)}  ⌇  **1 Golden Voucher**\n-# Every ${a.spins} spins guarantee 1 Golden Voucher`,
+        space,
         `**Voucher Exchange**\n${rewards.map(r => `${tierIcon(r.tier)} **${r.name}** · ${plural(r.vouchers, 'Voucher')} ⌇ ${cp(r.vouchers * perVoucher)}`).join('\n')}`,
+        space,
         [
             '**Cost to Collect**',
             goalLine('Everything', vaultVouchers(key)),
@@ -419,7 +424,7 @@ function entryComponentsFor(regionKey, key) {
     if (key === 'advancedWeapon') return buildAdvancedDoubleLegendaryEntry(regionKey);
     if (key === 'advancedCharacter') return buildAdvancedDoubleLegendaryCharacterEntry(regionKey);
     const blocks = isVaultKey(key) ? buildVaultEntry(regionKey, key) : SERIES_ARMORY[key] ? buildArmoryEntries(regionKey, [key])[0] : buildDrawEntries(regionKey, [key])[0];
-    return blocks.map(content => ({ type: 10, content }));
+    return blocks.map(content => (typeof content === 'string' ? { type: 10, content } : content));
 }
 function joinEntries(groups, spacing) {
     return groups.flatMap((group, i) => (i > 0 ? [{ type: 14, spacing, divider: true }, ...group] : group));
