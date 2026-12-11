@@ -367,22 +367,26 @@ function buildVaultEntry(regionKey, key) {
     const perVoucher = perSpin * a.spins;
     const cp = n => `**\`${formatCP(n)} CP\`**`;
     const plural = (n, word) => `${formatCP(n)} ${word}${n === 1 ? '' : 's'}`;
-    const goal = (label, vouchers) => `**${label}**\n${plural(vouchers, 'Voucher')} · ${formatCP(vouchers * a.spins)} Spins ⌇ ${emojis.cp2} ${cp(vouchers * perVoucher)}`;
     const byId = id => rewards.find(r => r.id === id) || { count: 0, vouchers: 0 };
     const weapons = ['major', 'minor'].map(byId);
     const weaponCount = weapons.reduce((n, r) => n + r.count, 0);
     // "Main Rewards" names what the vault holds by how it is bought, the weapons split major / minor because they cost differently.
     const holds = [`${weapons[0].count} Major + ${weapons[1].count} Minor Legendary Weapons`, ...rewards.filter(r => !['major', 'minor'].includes(r.id)).map(r => `${r.count} ${r.name}${r.count === 1 ? '' : 's'}`)].join(' · ');
+    // HIS LAYOUT (2026-12-11 13:09 EST, Harkirat's mock "try this?"): a `###` bold heading, four text boxes (the price, the spin line, the exchange, Cost to Collect with the two tips), bold labels instead of `###` inside, each goal's name small above its line.
+    const goalLine = (label, vouchers) => `-# **${label}**\n${plural(vouchers, 'Voucher')} · ${formatCP(vouchers * a.spins)} Spins ⌇ ${emojis.cp2} ${cp(vouchers * perVoucher)}`;
     return [
-        `**${tierIcon(a.tier)} ${a.name.toUpperCase()}**\n> ${emojis.cp2} ${cp(perVoucher)} Per Golden Voucher\n-# **Main Rewards:** ${holds}`,
-        `\`${formatCP(perSpin)} CP\` x ${a.spins} Spins ⌇ ${cp(perVoucher)}\n-# Every ${a.spins} spins guarantee 1 Golden Voucher. Buying 10 spins at once has no discount.`,
-        `### Voucher Exchange\n${rewards.map(r => `${tierIcon(r.tier)} **${r.name}** · ${plural(r.vouchers, 'Voucher')} ⌇ ${cp(r.vouchers * perVoucher)}`).join('\n')}`,
-        // "Cost to Collect", not "The Strategy" (2026-12-11 12:38 EST, Harkirat: "i dont think strategy is the correct label/word for this situation"): these are the totals for a whole set, not a way to spin. The epic characters are a set too (his "add the 3 characters as well"). The hints trimmed the same minute ("slightly rebloat the hint texts to be more concise"), then reworded at 2026-12-11 12:41 EST (his "your debloated versions are a bit confusing"): short, but each says the whole rule.
-        `### Cost to Collect\n${goal('Everything', vaultVouchers(key))}`,
-        goal(`All ${weaponCount} Legendary Weapons`, weapons.reduce((n, r) => n + r.count * r.vouchers, 0)),
-        goal(`All ${weapons[0].count} Major Weapons`, weapons[0].count * weapons[0].vouchers),
-        goal(`All ${byId('epic').count} Epic Characters`, byId('epic').count * byId('epic').vouchers),
-        `> **Spin in sets of ${a.spins}:** each Golden Voucher takes ${a.spins} spins. Extra spins carry over to the next voucher, but give nothing until you reach it.\n> **Bottle Caps:** duplicate rewards turn into Bottle Caps, and ${a.vault.capsPerVoucher} caps trade for 1 extra Golden Voucher. You'll likely have enough vouchers before using every guaranteed spin, so check your caps before buying more.`
+        `### **${tierIcon(a.tier)} ${a.name.toUpperCase()}**\n> ${emojis.cp2} ${cp(perVoucher)} per Golden Voucher\n-# **Main Rewards:** ${holds}`,
+        `\`${formatCP(perSpin)} CP\` x ${a.spins} Spins = ${cp(perVoucher)}  ⌇  **1 Golden Voucher**\n-# Every ${a.spins} spins guarantee 1 Golden Voucher`,
+        `**Voucher Exchange**\n${rewards.map(r => `${tierIcon(r.tier)} **${r.name}** · ${plural(r.vouchers, 'Voucher')} ⌇ ${cp(r.vouchers * perVoucher)}`).join('\n')}`,
+        [
+            '**Cost to Collect**',
+            goalLine('Everything', vaultVouchers(key)),
+            goalLine(`All ${weaponCount} Legendary Weapons`, weapons.reduce((n, r) => n + r.count * r.vouchers, 0)),
+            goalLine(`All ${weapons[0].count} Major Weapons`, weapons[0].count * weapons[0].vouchers),
+            goalLine(`All ${byId('epic').count} Epic Characters`, byId('epic').count * byId('epic').vouchers),
+            `> **Spin in sets of ${a.spins}:** each Golden Voucher takes ${a.spins} spins. Extra spins carry over to the next voucher, but give nothing until you reach it.`,
+            `> **Bottle Caps:** duplicate rewards turn into Bottle Caps, and ${a.vault.capsPerVoucher} caps trade for 1 extra Golden Voucher. You'll likely have enough vouchers before using every guaranteed spin, so check your caps before buying more.`
+        ].join('\n')
     ];
 }
 
