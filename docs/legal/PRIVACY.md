@@ -6,8 +6,8 @@ published: true
 
 # Privacy Policy — Dioreo
 
-**Effective date:** 21 November 2026
-**Version:** 1.16
+**Effective date:** 11 December 2026
+**Version:** 1.17
 **Applies to:** the Dioreo Discord applications, the public **Dioreo** app and its companion **Dioreo Admin** app (together, the "Bot"), and this documentation website (the "Site")
 
 
@@ -560,6 +560,7 @@ Kept here as well as in git, because the repository's visibility can change and 
 
 | Version | Effective | What changed |
 |---|---|---|
+| 1.17 | 11 December 2026 | **Series Vault lines.** A saved `/draw calculator` calculation now also keeps, for a Series Vault line, the rewards it is priced for and the vouchers you traded Bottle Caps for (Appendix A). Same record, same purpose, same 30-day rule for an unsaved one. **New recipients:** none. |
 | 1.16 | 21 November 2026 | **Who a failed command affected.** When a command fails, the Bot's error log line and the alert to the developer's private channel now name the Discord user ID of the person whose command it was, the server (or a DM), how the Bot was installed there and which app answered, so a fault can be traced to the people it hit (§2.4, §2.4a). Both are kept 30 days, as before. **New recipients:** none. |
 | 1.15 | 14 November 2026 | **Where notes to the developer go.** Submit a Build, Dispute a Build, Bugs & Suggestions and the spam-penalty note now reach Dioreo's developer as a message in a private channel of the developer's own Discord server instead of a DM, and still as a DM if that message cannot be sent (§2.1g). What is sent, what is stored and for how long are unchanged. |
 | 1.14 | 4 November 2026 | **Game-news drafts.** Dioreo Admin now reads the posts of two Call of Duty: Mobile news channels it follows in the developer's own server, and sends the ones that name a draw, event, mode or patch to the Vertex AI model §5 already lists, to draft entries: the next season's into the staged Next Season Draft, which goes live only when the developer makes it so, and the current season's for the developer to check (§0, §5, §5.1). The posts come from the channels' announcement webhooks, not from users; only game details are kept (cards for 30 days, staged entries until the season goes live), never a post's text. **New recipients:** none. |

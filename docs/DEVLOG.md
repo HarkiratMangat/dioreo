@@ -333,6 +333,7 @@ The **story** behind the bot: discoveries, bugs and their real root causes, the 
 - 2026-12-07 15:15 EST — News triage was never read: one live status message replaces a card per post and a daily briefing (v3.27.0)
 - 2026-12-09 21:34 EST — Getting Season 11 live: offers and sales, a page Discord refused, and two titles that looked like one (v3.28.0)
 - 2026-12-10 02:53 EST — Ten /calendar and /draws tweaks: a Double CP flag nobody meant to set, two draw pages, and a guide that never worked (v3.29.0)
+- 2026-12-11 12:30 EST — The Series Vault, a draw type for the Fallout Series Vault (v3.30.0)
 - *Earlier milestones* `[backfill — expand later from transcripts]`
 
 **Part B — Lessons Ledger (thematic, no dated entries)** — reusable takeaways grouped by theme: War stories / root causes · Walk-backs & reversals · Design decisions & the "why" · Platform / library gotchas · Process lessons / tips · Concerns / open risks · Collaboration insights.
@@ -5265,6 +5266,16 @@ Harkirat sent ten tweaks at once, from a screenshot of /calendar's Draws page. T
 Two deep passes found what the first build missed: the calendar guide's Double CP examples had never worked (the reader needs a CP word and a doubling word, and `Krai BR 2x` has none), the Next Season Draft's staged preview walked the old three pages, `d calendar returning` did not exist, and news triage could still mark a drafted draw row. A sweep of every /calendar page under all 256 filter masks and every /draws page, 1,364 renders, came back clean through Discord's component rules once the checker had been shown to catch a known bad panel.
 
 The lesson for me: I told him the full suite passed when I had read the background wrapper's exit code, which is always 0; the suite had three failures. The suite's own exit line is the only answer.
+
+## 2026-12-11 12:30 EST — The Series Vault, a draw type for the Fallout Series Vault (v3.30.0)
+
+Harkirat asked for the Fallout Series Vault on the bot and in the prod data, and for the draw type behind it: thirty spins guarantee a Golden Voucher, and the vault's rewards are bought with vouchers at different prices (a major legendary weapon 5, a minor one 3, the operator skill 2, an epic character 1).
+
+It went in as an armory whose item is a voucher rather than a new subsystem. A calculator line's size became the vouchers its chosen rewards cost, so pricing, progress, spins in, saving and the season picker all worked through the armory code already there; what was new was the /draw prices page, the Set Up Vault pop-up, and Bottle Cap vouchers, which come off what is left without counting as CP spent.
+
+### Lessons
+- **Delete by an anchor that cannot be found twice.** The pop-up rewrite sliced from the first "SET UP VAULT" comment to the next closing brace and took 230 lines of the calculator with it; the comment also opened the button's code above. A size assert on the slice caught the second attempt before it wrote.
+- **Discord's radio group ignored a default option** on the dev bot, and its client kept a cancelled form's picks across re-opens until the page reloaded. A plain dropdown shows the chosen count in its closed box, which is what this pop-up needed.
 
 # Part B — Lessons Ledger (thematic)
 

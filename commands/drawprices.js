@@ -161,8 +161,7 @@ const ARMORY_ITEM_COUNTS = [3, 4, 5, 6];
 // The 3rd page, his placement: "probably page #3, with page 4 and 5 being the advanced draws".
 const ARMORY_PAGE_INDEX = SUBPAGES.length; // = 2 (the 3rd page)
 
-// The Advanced Double Legendary Weapon Draw (2026-07-21) gets its own dedicated page AFTER the two key-driven pages (and, since 2026-10-18 11:06 EDT, after the Series Armory page) -- it doesn't fit the shared `draws: []` model buildDrawEntries renders, so it's built by its own function (buildAdvancedDoubleLegendaryEntry) and is intentionally NOT part of SUBPAGES. TOTAL_PAGES is what the pagination row + page clamp use, so it must include this page.
-// The Series Vault's own page, right after the armories (2026-12-11 12:07 EST), so the two Advanced pages move one along.
+// The Advanced Double Legendary Weapon Draw (2026-07-21) gets its own dedicated page AFTER the two key-driven pages (and, since 2026-10-18 11:06 EDT, after the Series Armory page) -- it doesn't fit the shared `draws: []` model buildDrawEntries renders, so it's built by its own function (buildAdvancedDoubleLegendaryEntry) and is intentionally NOT part of SUBPAGES. TOTAL_PAGES is what the pagination row + page clamp use, so it must include this page. The Series Vault's own page, right after the armories (2026-12-11 12:07 EST), so the two Advanced pages move one along.
 const VAULT_PAGE_INDEX = ARMORY_PAGE_INDEX + 1; // = 3 (the 4th page)
 const ADVANCED_PAGE_INDEX = VAULT_PAGE_INDEX + 1; // = 4 (the 5th page)
 // The Advanced Double Legendary CHARACTER Draw (2026-08-07) gets its own page right after the Weapon Advanced page, same "doesn't fit SUBPAGES' model" reasoning -- built by buildAdvancedDoubleLegendaryCharacterEntry. If you add more key-driven pages, push to SUBPAGES; both ADVANCED_PAGE_INDEX/CHARACTER_ADVANCED_PAGE_INDEX/TOTAL_PAGES re-derive automatically and this page stays last.

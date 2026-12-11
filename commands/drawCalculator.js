@@ -519,8 +519,7 @@ function bannerPullsRow(state, basket, index, { removable = false } = {}) {
     for (const size of sizes) {
         for (let n = 0; n <= size && options.length < 25; n++) {
             const chosen = n === banner.pullsDone && (sizes.length === 1 || size === armorySize(banner));
-            // Spins toward the next item count only on the chosen value; the others price a fresh armory of that size.
-            // A vault's `size` is the vouchers its rewards cost, before Bottle Caps, so it keeps its own; the ladder length `size` here already has the caps taken off.
+            // Spins toward the next item count only on the chosen value; the others price a fresh armory of that size. A vault's `size` is the vouchers its rewards cost, before Bottle Caps, so it keeps its own; the ladder length `size` here already has the caps taken off.
             const line = isArmoryKey(banner.drawKey) ? { ...banner, size: isVaultKey(banner.drawKey) ? banner.size : size, spinsIn: chosen ? banner.spinsIn : 0 } : banner;
             const left = remainingToFinish(basket.region, banner.drawKey, n, line);
             options.push({
