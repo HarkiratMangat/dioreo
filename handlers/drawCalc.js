@@ -14,10 +14,11 @@ const UserPreference = require('../models/UserPreference');
 const {
     decodeState, encodeState, clampFocus, buildCalculatorPanel, buildHelpPanel,
     findLiveDoubleCPEntry, buildExportText, readBalanceFields, applySelection, setTypeCount, MAX_LINES, MAX_SAVED, shortName, savedChecksum,
-    buildUpgradeModal, readUpgradeModal, buildSpinsInModal, readSpinsIn, CALC_KEYS, listSeasonDraws, freshLine, unitOf, lineName,
+    buildUpgradeModal, readUpgradeModal, buildSpinsInModal, readSpinsIn, readVaultModal, seasonLine, CALC_KEYS, listSeasonDraws, freshLine, unitOf, lineName,
     buildAddDrawsModal, buildPriceDrawsModal, buildRemoveModal, readRemovePicks, buildRegionBalanceModal, calcCurrency, buildGoalModal, readGoal,
     newCalculation,
 } = require('../commands/drawCalculator');
+const { isVaultKey } = require('../commands/drawprices');
 const { pullCount, upgradeKeyOf, isArmoryKey, armorySize, isAdvancedKey, advancedBoth, advancedLater } = require('../utils/drawCost');
 const { PRESET_ACCENT, REGION_ORDER } = require('../commands/drawprices');
 const { CP_PACKAGES, CURRENCIES } = require('../utils/cpPackages');
@@ -264,7 +265,7 @@ async function route(interaction) {
         let skipped = 0;
         for (const d of season.filter(x => picks('season').includes(x.id))) {
             if (banners.length >= MAX_LINES) { skipped++; continue; }
-            banners.push({ drawKey: d.drawKey, pullsDone: 0, title: d.title, ...(d.size ? { size: d.size } : {}) });
+            banners.push(seasonLine(d));
         }
         for (const key of picks('types').filter(k => CALC_KEYS.includes(k))) {
             if (banners.length >= MAX_LINES) { skipped++; continue; }
@@ -284,6 +285,28 @@ async function route(interaction) {
         if (!line || !isArmoryKey(line.drawKey)) { await renderPanel(interaction, { ...state, focus: null }, basket, 'That armory is no longer in this calculation, so nothing changed.'); return true; }
         let raw = null;
         try { raw = interaction.fields.getTextInputValue('spins'); } catch { raw = null; }
+        // SET UP VAULT (2026-12-11 12:07 EST): the rewards, the Bottle Cap vouchers and the spins in. What reads is saved; a field that does not is kept as it was and named. Vouchers collected never exceed what is left to spin for.
+        if (isVaultKey(line.drawKey)) {
+            let picked = [];
+            try { picked = require('../utils/formChoice').readChoice(interaction, 'rewards'); } catch { picked = []; }
+            let capsRaw = null;
+            try { capsRaw = interaction.fields.getTextInputValue('caps'); } catch { capsRaw = null; }
+            const read = readVaultModal(line.drawKey, picked, capsRaw, raw);
+            const banners = basket.banners.map((b, i) => {
+                if (i !== index) return b;
+                const next = { ...b };
+                if (read.size > 0) { next.vaultWant = read.want; next.size = read.size; }
+                if (read.caps !== null) { if (read.caps) next.capVouchers = read.caps; else delete next.capVouchers; }
+                if (read.spinsIn !== null) next.spinsIn = read.spinsIn;
+                const left = armorySize(next);
+                if (left !== null) next.pullsDone = Math.min(next.pullsDone || 0, left);
+                if (left !== null && next.pullsDone >= left) delete next.spinsIn;
+                return next;
+            });
+            const updated = await writeTo(actingUserId, state, basket, { banners });
+            await renderPanel(interaction, { ...state, focus: null }, updated, read.size > 0 ? read.notice : 'Pick at least one reward, so the vault has something to price.');
+            return true;
+        }
         const spinsIn = readSpinsIn(line.drawKey, raw);
         // Set Up Armory's weapon count (2026-10-18 15:17 EDT): present only on a Legendary armory picked as a draw type. Items collected never exceed it.
         let size = null;
@@ -398,7 +421,7 @@ async function route(interaction) {
         if (!REGION_ORDER.includes(region)) region = defaultRegionFor(prefs);
         const amount = text('amount');
         const { fields, warning } = readBalanceFields({ amount: amount && amount.trim() ? amount : null });
-        const lines = picked.slice(0, MAX_LINES).map(d => ({ drawKey: d.drawKey, pullsDone: 0, title: d.title, ...(d.size ? { size: d.size } : {}) }));
+        const lines = picked.slice(0, MAX_LINES).map(seasonLine);
         const created = await basketStore.save(actingUserId, { banners: lines, region, ...(fields.balance !== undefined ? { balance: fields.balance } : {}) });
         // Opens on Set Draw Progress (page 5) with the picks already in (his read, 2026-10-21 10:44 EDT), so the next step is entering the spins already done.
         await renderPanel(interaction, { basketId: String(created._id), authorId: actingUserId, page: 5 }, created, gone ? 'A draw you picked is no longer listed, so it was left out.' : null);
@@ -494,7 +517,7 @@ async function route(interaction) {
     if (interaction.isStringSelectMenu() && state.verb === 'season') {
         const list = await listSeasonDraws();
         const picked = list.filter(d => interaction.values.includes(d.id));
-        const lines = picked.map(d => ({ drawKey: d.drawKey, pullsDone: 0, title: d.title, ...(d.size ? { size: d.size } : {}) }));
+        const lines = picked.map(seasonLine);
         const gone = interaction.values.length - picked.length;
         if (!state.basketId) {
             const prefs = await UserPreference.findOne({ discordId: actingUserId });

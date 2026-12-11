@@ -16,6 +16,9 @@ const BannerSchema = new mongoose.Schema({
     // Series Armory lines (2026-10-18 12:13 EDT): `size` is the number of items in the armory and `pullsDone` then counts items collected; `spinsIn` is the spins already done toward the next item (utils/drawCost.js). Absent on every other draw.
     size: { type: Number, default: undefined },
     spinsIn: { type: Number, default: undefined },
+    // A Series Vault line (2026-12-11 12:07 EST): `vaultWant` is how many of each main reward it is priced for, in the vault's `rewards` order (major weapon, minor weapon, operator skill, epic character; commands/drawprices.js SERIES_ARMORY.seriesVault), and `size` is the vouchers those cost. `capVouchers` is vouchers already traded from Bottle Caps, which come off what is left without counting as CP spent.
+    vaultWant: { type: [Number], default: undefined },
+    capVouchers: { type: Number, default: undefined },
     // A line picked from this season's draws (2026-10-18 12:13 EDT) keeps that draw's title, so the line reads as the draw and a saved calculation never moves when the draw is later renamed. `drawKey` is the draw's Draw Type at the time it was picked.
     title: { type: String, default: undefined },
     // An Advanced Double Legendary line's goal (2026-10-18 21:51 EDT; per set 2026-10-18 22:31 EDT): 'all4', 'top2', 'mid2_top1', 'one_each', 'mid2', 'mid1' or 'everything'; absent is 'all4', and the first build's 'all'/'two'/'one' still read (utils/drawCost.js advancedGoal). `bothSets` are the spun sets it got both items from, each 1 to `pullsDone`.

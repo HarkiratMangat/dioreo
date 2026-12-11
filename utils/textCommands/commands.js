@@ -101,6 +101,7 @@ const TEXT_COMMANDS = [
                     { value: ['pickYourRewardCard'], aliases: ['pick your reward', 'pick', 'pyr'], shown: ['pick', 'pyr'], group: 'More' },
                     { value: ['doubleEpicCharacters'], aliases: ['double epic', 'epic', 'de', 'dec'], shown: ['epic', 'de'], group: 'More' },
                     { value: ['armoryEpicCharacter'], aliases: ['epic armory', 'epic armoury', 'epic series armory', 'epic characters armory', 'ea'], shown: ['ea'], group: 'Special' },
+                    { value: ['seriesVault'], aliases: ['vault', 'series vault', 'voucher', 'vouchers', 'sv'], shown: ['sv'], group: 'Special' },
                     { value: ARMORIES, aliases: ['armory', 'armoury', 'series armory', 'series', 'sa', 'arm'], shown: ['series', 'sa', 'arm'], group: 'Special' },
                     { value: ['advancedWeapon', 'advancedCharacter'], aliases: ['advanced', 'adv'], shown: ['adv'], group: 'Special' },
                     { value: ['advancedWeapon'], aliases: ['advanced weapon', 'adv weapon', 'adv wep', 'aw'], shown: ['adv wep', 'aw'], group: 'Special' },

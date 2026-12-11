@@ -121,6 +121,8 @@ const rows = [
     ['d prices armory', { kind: 'run', values: { filter: ARM } }],
     ['d prices series armory', { kind: 'run', values: { filter: ARM } }],
     ['d prices epic armory', { kind: 'run', values: { filter: 'armoryEpicCharacter' } }],
+    ['d prices vault', { kind: 'run', values: { filter: 'seriesVault' } }],
+    ['d prices series vault', { kind: 'run', values: { filter: 'seriesVault' } }],
     ['d prices epic', { kind: 'run', values: { filter: 'doubleEpicCharacters' } }],
     ['d prices legendary character', { kind: 'run', values: { filter: 'legendaryCharacterWeapon' } }],
     ['d prices mythic 30', { kind: 'run', values: { filter: 'mythicWeapon,mythicCharacter', region: 'region_30' } }],

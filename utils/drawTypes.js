@@ -20,6 +20,7 @@ const DRAW_TYPE_CODES = {
     armoryLegendaryWeapon: 'salw',
     armoryLegendaryCharacter: 'salc',
     armoryEpicCharacter: 'saec',
+    seriesVault: 'sv',
     advancedWeapon: 'adlw',
     advancedCharacter: 'adlc'
 };
@@ -43,7 +44,9 @@ const DRAW_TYPES = [
     { key: 'armoryLegendaryCharacter', name: 'Legendary Character Series Armory', tier: 'legendary', armory: true },
     { key: 'armoryEpicCharacter', name: 'Epic Characters Series Armory', tier: 'epic', armory: true },
     { key: 'advancedWeapon', name: 'Advanced Double Legendary Weapon Draw', tier: 'legendary' },
-    { key: 'advancedCharacter', name: 'Advanced Double Legendary Character Draw', tier: 'legendary' }
+    { key: 'advancedCharacter', name: 'Advanced Double Legendary Character Draw', tier: 'legendary' },
+    // Last, the order /draw prices' filter lists it in (JUMP_KEYS): a filter already posted is a bitmask over that order.
+    { key: 'seriesVault', name: 'Series Vault', tier: 'legendary', armory: true },
 ];
 // FREE TYPES (2026-11-04 10:18 EST, Harkirat: "add "Secret Cache" and "Event" as a price type ... free legendary or mythic weapons obtainable via in-game events or grinding. So they don't go on the /draw prices or /draw calculator pages but they can be implemented into the /draws page"). Storable and taggable like any type, never priced: isPricedDrawType stays false for them, which is what keeps them out of the calculator, and /draw prices reads its own list. A draw of either still sits in New or Returning; a page of their own may come later. No tier: the reward can be legendary or mythic.
 const FREE_TYPES = [
