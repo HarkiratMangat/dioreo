@@ -29,7 +29,23 @@ Only merged PRs get a permanent version number — see **Unreleased** at the bot
 ---
 
 
-## v3.29.1 — 2026-12-10 10:51 EST (#283) — His lucky draw and calendar banner pictures live in one folder
+## v3.30.0 — 2026-12-11 12:30 EST (#284) — The Series Vault: a new draw type for the Fallout Series Vault, with its own /draw prices page and calculator pricing
+
+Harkirat's ask, 2026-12-11 11:53 EST: "update prod data and add info about the fallout series vault", with its prices and voucher rules, "use this information to design and structure the data for /draw prices, come up with the strategies, and integrate it into the draw calc", and a Bottle Caps note.
+
+### Added
+- **Series Vault price type** (`seriesVault`, bulk tag `sv`, `commands/drawprices.js` `SERIES_ARMORY.seriesVault`): a spin is 30 / 55 / 80 CP at the 10 / 20 / 30 CP regions, no discount for 10, and 30 spins guarantee one Golden Voucher. The main rewards are bought with vouchers: a major legendary weapon 5, a minor one 3, the legendary operator skill 2, an epic character 1. Fallout holds 3 major, 5 minor, 1 skill and 3 characters, 35 vouchers for everything. It rides the armory model with the voucher as its item, so the calculator, `/manage`'s draw types, the bulk format and the draw index know it through the armory code.
+- **`/draw prices` Series Vault page** (page 4, the Advanced draws move to 5 and 6): the CP per voucher, the spin line, the Voucher Exchange with each reward's vouchers and CP, Cost to Collect (Everything, all 8 legendary weapons, all 3 majors, all 3 epic characters; his call that "strategy" was the wrong word) and the Bottle Caps note (300 caps trade for an extra voucher, so a player usually finishes before every guaranteed spin). Its filter group is "Series Vault" and its filter line reads "Series: Vault" (his wording); it is last in the filter order so filters already posted keep their draws. `d prices vault` / `sv` opens it.
+- **`/draw calculator`:** a vault line is priced by the vouchers its rewards cost. **Set Up Vault** (its button) picks how many majors and minors, ticks the skill and the characters, and takes vouchers from Bottle Caps (they come off what is left and never count as CP spent) and spins toward the next voucher. A vault picked from `/draws` starts with every reward.
+- **Draw index:** a poster that prints "Series Vault" reads as this type.
+
+### Data
+- The Fallout Series Vault on `/draws` becomes a Series Vault, gains its two missing rewards (New Melee - Torch Blade, Death Machine - Minigun), and its `/calendar` row ends 2027-03-08 00:00 UTC (his "~86d 7h", snapped to the daily update). Written after the deploy by `local/project/features/fallout-series-vault/set-draw.js`.
+
+### Privacy
+- PRIVACY v1.17: a saved calculation's Series Vault line keeps `vaultWant` and `capVouchers` (Appendix A, `models/DrawBasket.js`).
+
+## v3.29.1 — 2026-12-10 10:51 EST (#283 · `6e174d7d`) — His lucky draw and calendar banner pictures live in one folder
 
 ### Changed
 - **CLAUDE.md (Local-only files):** every lucky draw poster and /calendar banner picture Harkirat provides is **moved** into `/Applications/Claude Code/Diors-Builds/local/lucky draw images/`, the main checkout's `local/`. His ask, 2026-12-10 10:35 EST: "do that for any future draw index or calendar banner images i provide (save that to the repo rules)". Docs only.

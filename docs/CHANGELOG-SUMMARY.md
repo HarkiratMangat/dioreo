@@ -12,6 +12,9 @@ The short version. For the full technical write-up, see [CHANGELOG.md](CHANGELOG
 
 ---
 
+## v3.30.0 — December 11, 2026
+- **Added:** the **Series Vault**, a new draw type for the Fallout Series Vault: its own `/draw prices` page with what each reward costs in Golden Vouchers and CP, strategies and a Bottle Caps tip, and `/draw calculator` prices it by the rewards you want.
+
 ## v3.29.1 — December 10, 2026
 - **Changed (internal):** a project rule for where Harkirat's draw and banner pictures are kept. Nothing players see changes.
 

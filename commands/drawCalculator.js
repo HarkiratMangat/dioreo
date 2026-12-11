@@ -13,7 +13,7 @@ const { mentionCommand } = require('../utils/commandMentions');
 const { getAccentColorForCommand } = require('../utils/accentColor');
 const emojis = require('../utils/emojiMap');
 const UserPreference = require('../models/UserPreference');
-const { DRAW_META, REGION_ORDER, REGION_EMOJI_KEY, PRESET_ACCENT, MYTHIC_UPGRADE, upgradeFullAmount, SERIES_ARMORY, armorySpinCp } = require('./drawprices');
+const { DRAW_META, REGION_ORDER, REGION_EMOJI_KEY, PRESET_ACCENT, MYTHIC_UPGRADE, upgradeFullAmount, SERIES_ARMORY, armorySpinCp, isVaultKey, vaultVouchers } = require('./drawprices');
 const { pullCount, upgradeCost, remainingToFinish, spentSoFar, basketCost, upgradePlan, upgradeState, characterPreset, isArmoryKey, armorySize, upgradeKeyOf, ARMORY_SIZES, MYTHIC_ARMORY_SIZE, ADVANCED_KEYS, ADVANCED_GOALS, isAdvancedKey, advancedGoal, advancedGoalTotals, advancedBoth, advancedLater } = require('../utils/drawCost');
 const crypto = require('crypto');
 const { CP_PACKAGES, CURRENCIES, STOCK_UP_RULES, PURCHASE_RULES, normalCp, priceCents, formatMoney, optimizePurchase } = require('../utils/cpPackages');
@@ -73,6 +73,7 @@ const SHORT_NAME = {
     armoryLegendaryWeapon: 'Legendary Weapon Armory',
     armoryLegendaryCharacter: 'Legendary Character Armory',
     armoryEpicCharacter: 'Epic Characters Armory',
+    seriesVault: 'Series Vault',
     advancedWeapon: 'Advanced Double Legendary Weapon',
     advancedCharacter: 'Advanced Double Legendary Character'
 };
@@ -455,7 +456,7 @@ function usedTypes(banners) {
 function groupForDisplay(banners) {
     const groups = [];
     // Lines with different upgrade plans never merge (2026-10-17 13:17 EDT); `first` is the index of the group's first line.
-    const upKey = b => JSON.stringify([b.upHave || null, b.upWant || null, b.title || null, b.size || null, b.spinsIn || 0, isAdvancedKey(b.drawKey) ? [advancedGoal(b), advancedBoth(b, b.pullsDone), advancedLater(b, b.pullsDone)] : null]);
+    const upKey = b => JSON.stringify([b.upHave || null, b.upWant || null, b.title || null, b.size || null, b.spinsIn || 0, b.vaultWant || null, b.capVouchers || 0, isAdvancedKey(b.drawKey) ? [advancedGoal(b), advancedBoth(b, b.pullsDone), advancedLater(b, b.pullsDone)] : null]);
     (banners || []).forEach((b, i) => {
         const last = groups[groups.length - 1];
         if (last && last.drawKey === b.drawKey && last.pullsDone === b.pullsDone && last.upKey === upKey(b)) last.count++;
@@ -498,7 +499,8 @@ function bannerPullsRow(state, basket, index, { removable = false } = {}) {
     const unit = unitOf(banner.drawKey);
     // A Legendary armory with no size yet: nothing to pick until Set Up Armory sets one (2026-10-18 15:13 EDT).
     if (isArmoryKey(banner.drawKey) && armorySize(banner) === null) {
-        return { type: 1, components: [{ type: 3, custom_id: encodeState('bpulls', rowState), placeholder: `#${index + 1} · Set up the armory first`, options: [{ label: 'Set up the armory first', value: '0' }], disabled: true }] };
+        const what = isVaultKey(banner.drawKey) ? 'vault' : 'armory';
+        return { type: 1, components: [{ type: 3, custom_id: encodeState('bpulls', rowState), placeholder: `#${index + 1} · Set up the ${what} first`, options: [{ label: `Set up the ${what} first`, value: '0' }], disabled: true }] };
     }
     if (total === null) {
         return { type: 1, components: [{
@@ -517,8 +519,8 @@ function bannerPullsRow(state, basket, index, { removable = false } = {}) {
     for (const size of sizes) {
         for (let n = 0; n <= size && options.length < 25; n++) {
             const chosen = n === banner.pullsDone && (sizes.length === 1 || size === armorySize(banner));
-            // Spins toward the next item count only on the chosen value; the others price a fresh armory of that size.
-            const line = isArmoryKey(banner.drawKey) ? { ...banner, size, spinsIn: chosen ? banner.spinsIn : 0 } : banner;
+            // Spins toward the next item count only on the chosen value; the others price a fresh armory of that size. A vault's `size` is the vouchers its rewards cost, before Bottle Caps, so it keeps its own; the ladder length `size` here already has the caps taken off.
+            const line = isArmoryKey(banner.drawKey) ? { ...banner, size: isVaultKey(banner.drawKey) ? banner.size : size, spinsIn: chosen ? banner.spinsIn : 0 } : banner;
             const left = remainingToFinish(basket.region, banner.drawKey, n, line);
             options.push({
                 // The draw's name rides in the LABEL of the chosen value only (2026-10-13 12:40 EDT): a closed select shows only that label. Progress first (2026-10-13 23:10 EDT): a phone shows about 30 characters. "#1 · Progress: 0/10 Spins" (2026-10-18 13:05 EDT, Harkirat: "it doesnt really make sense including the draw name inside the dropdown"): the line's name sits right above it now.
@@ -774,9 +776,11 @@ function buildCostBlock(state, basket, currency, client, { detail = false, level
         cost.push(`> **− CP Balance: \`${fmt(balance)} CP\`**`, ...(balance ? [] : [`> -# *Not set* so 0 CP assumed`]));
     }
     // An armory not set up yet is left out with its own reason (2026-10-18 15:13 EDT), not "no pricing".
-    const notSetUp = (basket.banners || []).map((b, i) => (isArmoryKey(b.drawKey) && armorySize(b) === null ? `#${i + 1}` : null)).filter(Boolean);
+    const notSetUpLines = (basket.banners || []).map((b, i) => (isArmoryKey(b.drawKey) && armorySize(b) === null ? { n: `#${i + 1}`, vault: isVaultKey(b.drawKey) } : null)).filter(Boolean);
+    const notSetUp = notSetUpLines.map(l => l.n);
+    const notSetUpWord = notSetUpLines.every(l => l.vault) ? ['that vault', 'those vaults'] : notSetUpLines.some(l => l.vault) ? ['that draw', 'those draws'] : ['that armory', 'those armories'];
     const noPrice = unpriced.filter(b => !(isArmoryKey(b.drawKey) && armorySize(b) === null));
-    if (notSetUp.length) cost.push(`${BOT_EMOJI.warn} **${notSetUp.join(', ')} left out** — set up ${notSetUp.length === 1 ? 'that armory' : 'those armories'} in Edit Selections first.`);
+    if (notSetUp.length) cost.push(`${BOT_EMOJI.warn} **${notSetUp.join(', ')} left out** — set up ${notSetUp.length === 1 ? notSetUpWord[0] : notSetUpWord[1]} in Edit Selections first.`);
     if (noPrice.length) cost.push(`${BOT_EMOJI.warn} **${plural(noPrice.length, 'line')} excluded** — no sourced pricing at ${regionLabel(basket.region)}: ${noPrice.map(b => shortName(b.drawKey)).join(', ')}.`);
     // 🔴 A SILENT ZERO, FOUND 2026-10-13 12:40 EDT: an upgrade with no price at the region used to add nothing while claiming it was included. Say so instead.
     cost.push(...upgradeWarnings(basket, upgrades));
@@ -870,6 +874,7 @@ function selectionSummary(basket, max = 12) {
         // The tier icon first, then the number (2026-10-18 13:05 EDT, his "keep the emojis first"); a season draw's type under it; the upgrade on its own quoted line with its card or coin (his format). Bold like the result's list (2026-10-18 13:08 EDT, his ask): "#1 · Name".
         const out = [`${icon} **#${i + 1} · ${lineName(b)}** · \`${b.pullsDone}/${total ?? '?'}\` ${unitOf(b.drawKey)}${spinsIn}`];
         if (b.title) out.push(`-# ${shortName(b.drawKey)}`);
+        if (vaultWantText(b)) out.push(`> -# ${vaultWantText(b)}`);
         if (Array.isArray(b.upWant) && upgradeKeyOf(b.drawKey) && b.upWant.some(Boolean)) out.push(`> -# ${upgradeCardEmoji(b.drawKey) || ''} Upgrade to ${upgradeStateText(b.drawKey, b.upWant)}`);
         return out.join('\n');
     });
@@ -982,6 +987,15 @@ function buildSetupPanel(state, basket, accentColor, { region, notice = null, dr
 function lineExtraButtons(state, basket, index) {
     const b = basket.banners[index];
     const out = [];
+    // SET UP VAULT (2026-12-11 12:07 EST): a Series Vault's button picks its rewards, its Bottle Cap vouchers and its spins in, so it is always live; the label reads the vouchers its rewards cost.
+    if (isVaultKey(b.drawKey)) {
+        const left = armorySize(b);
+        const done = left !== null && (b.pullsDone || 0) >= left;
+        // Bottle Cap vouchers named beside the total, so "25 Vouchers" here and "0/24" in the dropdown agree on sight.
+        const caps = Math.floor(Number(b.capVouchers) || 0);
+        const label = left === null ? 'Set Up Vault' : `${fmt(Number(b.size))} Vouchers${caps ? ` · ${caps} from Caps` : ''} · ${done ? 'Finished' : `Spins In: ${b.spinsIn || 0}`}`;
+        out.push({ type: 2, style: left === null ? 1 : b.spinsIn && !done ? 3 : 2, label, custom_id: encodeState('spinsin', { ...state, focus: index }) });
+    } else
     // Spins In first, then Upgrade (2026-10-18 14:57 EDT, his order for a Mythic Weapon armory).
     if (isArmoryKey(b.drawKey)) {
         const size = armorySize(b);
@@ -1200,6 +1214,30 @@ function buildSpinsInModal(state, basket, index) {
     if (!b || !isArmoryKey(b.drawKey)) return null;
     const a = SERIES_ARMORY[b.drawKey];
     const components = [];
+    // SET UP VAULT (2026-12-11 12:23 EST; first cut 12:05 EST): the weapons each get a how-many dropdown ("3 Major Weapons"), the operator skill and the epic characters share one tick list, then the Bottle Cap vouchers and the spins in: five fields, Discord's limit for a pop-up. The first cut put all twelve rewards in one tick list, which drew every ticked reward as a chip in the closed box (twelve on a fresh vault), the stacking he turned down on /draw prices' filter.
+    if (isVaultKey(b.drawKey)) {
+        const want = vaultWantOf(b);
+        const choice = require('../utils/formChoice').asChoice;
+        const vouch = n => `${n} Voucher${n === 1 ? '' : 's'}`;
+        // A plain dropdown, never a radio group: Discord drew the radio group with no option chosen though one carried `default` (dev bot, 2026-12-11 12:24 EST), and a closed dropdown shows the count picked in one line.
+        a.vault.rewards.forEach((r, i) => {
+            if (r.picker !== 'count') return;
+            const options = [];
+            for (let n = 0; n <= r.count; n++) options.push({ label: n === 0 ? 'None' : `${n} ${r.short}${n === 1 ? '' : 's'}`, value: `${r.id}:${n}`, description: n === 0 ? 'Skip these' : `${vouch(n * r.vouchers)} · ${fmt(n * r.vouchers * a.spins)} Spins`, ...(want && want[i] === n ? { default: true } : {}) });
+            components.push({ type: 18, label: `${r.name}s`, description: `${vouch(r.vouchers)} each; ${r.count} in this vault. Leave out any you own.`, component: { type: 3, custom_id: `vr_${r.id}`, required: false, options } });
+        });
+        const rest = a.vault.rewards.map((r, i) => ({ r, i })).filter(x => x.r.picker !== 'count');
+        const options = [];
+        rest.forEach(({ r, i }) => {
+            for (let n = 1; n <= r.count; n++) options.push({ label: r.count > 1 ? `${r.name} ${n}` : r.name, value: `${r.id}:${n}`, description: `${vouch(r.vouchers)} · ${fmt(r.vouchers * a.spins)} Spins`, emoji: emojis.parseEmoji(emojis[r.tier]), ...(want && n <= want[i] ? { default: true } : {}) });
+        });
+        components.push({ type: 18, label: rest.map(x => `${x.r.short}${x.r.count > 1 ? 's' : ''}`).join(' & '), description: 'Tick the ones you want.', component: choice({ type: 3, custom_id: 'vr_rest', required: false, min_values: 0, max_values: options.length, options }) });
+        components.push({ type: 18, label: 'Vouchers from Bottle Caps', description: `Optional. Vouchers you traded Bottle Caps for (${a.vault.capsPerVoucher} each) and have not spent.`,
+            component: { type: 4, custom_id: 'caps', style: 1, required: false, max_length: 3, placeholder: 'e.g. 1', ...(b.capVouchers ? { value: String(b.capVouchers) } : {}) } });
+        components.push({ type: 18, label: 'Spins toward the next voucher', description: `Optional. 0 to ${a.spins - 1}; a voucher is guaranteed every ${a.spins} spins.`,
+            component: { type: 4, custom_id: 'spins', style: 1, required: false, max_length: 4, placeholder: 'e.g. 12', ...(b.spinsIn ? { value: String(b.spinsIn) } : {}) } });
+        return { custom_id: encodeState('spinsinsave', { ...state, focus: index }), title: `#${index + 1} ${lineName(b)}`.slice(0, 45), components };
+    }
     // A Legendary armory picked as a draw type sets its size here, required (his "i think we need a button or something"). A season armory and the Mythic Weapon armory have theirs already.
     if (b.drawKey !== 'armoryMythicWeapon' && !b.title) {
         components.push({ type: 18, label: `${a.noun}s in the Armory`, description: 'Every armory so far has held 3 to 6', component: require('../utils/formChoice').asChoice({ type: 3, custom_id: 'size', required: true, options: ARMORY_SIZES.map(n => ({ label: `${n} ${a.noun}s`, value: String(n), description: `${fmt(n * a.spins)} Spins in Total`, ...(armorySize(b) === n ? { default: true } : {}) })) }) });
@@ -1216,6 +1254,48 @@ function readSpinsIn(drawKey, raw) {
     if (t === '') return 0;
     const v = Number(t);
     return Number.isInteger(v) && v >= 0 && v < a.spins ? v : null;
+}
+
+// A vault line's reward counts, in the vault's `rewards` order, or null when none were picked. A line from this season's draws starts with every reward (listSeasonDraws).
+function vaultWantOf(b) {
+    const v = b && isVaultKey(b.drawKey) ? SERIES_ARMORY[b.drawKey].vault : null;
+    if (!v || !Array.isArray(b.vaultWant)) return null;
+    return v.rewards.map((r, i) => Math.max(0, Math.min(r.count, Math.floor(Number(b.vaultWant[i]) || 0))));
+}
+// What a vault line is priced for, in one small line ("3 Major Weapons · Operator Skill · 1 from Bottle Caps"), or '' for any other line.
+function vaultWantText(b) {
+    const want = vaultWantOf(b);
+    if (!want) return '';
+    const parts = SERIES_ARMORY[b.drawKey].vault.rewards.map((r, i) => (want[i] ? (r.count > 1 ? `${want[i]} ${r.short}${want[i] === 1 ? '' : 's'}` : r.short) : null)).filter(Boolean);
+    const caps = Math.floor(Number(b.capVouchers) || 0);
+    if (caps) parts.push(`${caps} from Bottle Caps`);
+    return parts.join(' · ');
+}
+// Reads Set Up Vault back (2026-12-11 12:07 EST): the reward counts from the ticked options, their vouchers, the Bottle Cap vouchers and the spins in. A field that does not read is left as it was and named in `notice`.
+function readVaultModal(drawKey, picked, capsRaw, spinsRaw) {
+    const a = SERIES_ARMORY[drawKey];
+    if (!a || !a.vault) return null;
+    const values = (picked || []).map(String);
+    // A how-many dropdown's value is `id:count`; a tick-list option's is `id:n`, one per reward ticked.
+    const want = a.vault.rewards.map(r => {
+        const mine = values.filter(v => v.startsWith(`${r.id}:`));
+        return Math.min(r.count, r.picker === 'count' ? Math.max(0, ...mine.map(v => Number(v.split(':')[1]) || 0)) : mine.length);
+    });
+    const notices = [];
+    const capsText = String(capsRaw ?? '').trim().replace(/vouchers?$/i, '').trim();
+    let caps = 0;
+    if (capsText !== '') {
+        const n = Number(capsText);
+        if (Number.isInteger(n) && n >= 0 && n <= 999) caps = n;
+        else { caps = null; notices.push(`"${String(capsRaw).trim().slice(0, 12)}" wasn't saved as Vouchers from Bottle Caps: use a whole number.`); }
+    }
+    const spinsIn = readSpinsIn(drawKey, spinsRaw);
+    if (spinsIn === null) notices.push(`"${String(spinsRaw).trim().slice(0, 12)}" wasn't saved as Spins In: use a whole number from 0 to ${a.spins - 1}.`);
+    return { want, size: vaultVouchers(drawKey, want), caps, spinsIn, notice: notices.join('\n') || null };
+}
+// A line for a draw picked from this season's list: its title, an armory's size, and a vault's rewards (every one).
+function seasonLine(d) {
+    return { drawKey: d.drawKey, pullsDone: 0, title: d.title, ...(d.size ? { size: d.size } : {}), ...(d.vaultWant ? { vaultWant: d.vaultWant } : {}) };
 }
 
 // THIS SEASON'S DRAWS, read from the database (2026-10-18 12:15 EDT, Harkirat's rule): every draw stored this season, past, live and upcoming. The list is wiped at the season's end (`bpEnd`): after it, a draw stays only while it still runs, its calendar end date later than now, and a draw with no calendar end date ends with the season. "only remove previous season's draws automatically; basically linking the draw calc dropdown wipe to season end date". Left out: a draw with no Draw Type or Unsure / Unknown (nothing to price).
@@ -1238,7 +1318,7 @@ async function listSeasonDraws(nowMs = Date.now()) {
             const endMs = cal && cal.endDate ? new Date(cal.endDate).getTime() : bpEndMs;
             if (!(endMs > nowMs)) continue;
         }
-        out.push({ id: String(d._id), kind: d.__kind, title: d.title, drawKey: d.priceType, date: d.date || null, size: d.priceType === 'armoryMythicWeapon' ? MYTHIC_ARMORY_SIZE : isArmoryKey(d.priceType) ? Math.max(1, armoryItemCount(d)) : null });
+        out.push({ id: String(d._id), kind: d.__kind, title: d.title, drawKey: d.priceType, date: d.date || null, size: d.priceType === 'armoryMythicWeapon' ? MYTHIC_ARMORY_SIZE : isVaultKey(d.priceType) ? vaultVouchers(d.priceType) : isArmoryKey(d.priceType) ? Math.max(1, armoryItemCount(d)) : null, ...(isVaultKey(d.priceType) ? { vaultWant: SERIES_ARMORY[d.priceType].vault.rewards.map(r => r.count) } : {}) });
     }
     return out.sort((a, b) => new Date(a.date || 0) - new Date(b.date || 0));
 }
@@ -1681,6 +1761,6 @@ module.exports = {
     parseAmount, parseCount, readBalanceFields, applySelection, shortName, SHORT_NAME, slashShortcut,
     buildUpgradeModal, readUpgradeModal, upgradeControls, balanceLabel,
     setTypeCount, SETUP_JSON_BUDGET, MAX_LINES, MAX_SAVED, linePages,
-    CALC_KEYS, unitOf, lineName, freshLine, buildSpinsInModal, readSpinsIn, listSeasonDraws, selectionSummary,
+    CALC_KEYS, unitOf, lineName, freshLine, buildSpinsInModal, readSpinsIn, readVaultModal, seasonLine, vaultWantText, listSeasonDraws, selectionSummary,
     buildAddDrawsModal, buildPriceDrawsModal, buildRemoveModal, readRemovePicks, buildRegionBalanceModal, lineHint, calcCurrency, buildGoalModal, readGoal
 };

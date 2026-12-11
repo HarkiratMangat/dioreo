@@ -127,7 +127,17 @@ const SERIES_ARMORY = {
     armoryLegendaryWeapon: { name: 'Legendary Weapon Series Armory', tier: 'legendary', spins: 75, noun: 'Weapon' },
     armoryLegendaryCharacter: { name: 'Legendary Character Series Armory', tier: 'legendary', spins: 100, noun: 'Character' },
     // EPIC CHARACTERS SERIES ARMORY (2026-11-23 19:38 EST, Harkirat, Dark Ritual, the first of its kind): 85 pulls guarantee a character, and a pull costs 10 / 20 / 30 CP, not the 50 / 80 / 120 of the other armories, so it carries its own `spinCp`. His figures: "on 10 cp region: 1 pull is 10 cp. bundle of 10 pulls is 100 cp", 20/200 and 30/300, which is no discount for 10 at a time, the same rule as every armory. Dark Ritual holds 4 characters, the only count seen, so `itemCounts` lists just 4 until another armory shows a different one.
-    armoryEpicCharacter: { name: 'Epic Characters Series Armory', tier: 'epic', spins: 85, noun: 'Character', spinCp: { region_10: 10, region_20: 20, region_30: 30 }, itemCounts: [4] }
+    armoryEpicCharacter: { name: 'Epic Characters Series Armory', tier: 'epic', spins: 85, noun: 'Character', spinCp: { region_10: 10, region_20: 20, region_30: 30 }, itemCounts: [4] },
+    // SERIES VAULT (2026-12-11 11:53 EST, Harkirat, the Fallout Series Vault, the first of its kind). Not one item per N spins: every 30 spins guarantee one Golden Voucher, and the vault's main rewards are bought with vouchers at different prices. His figures: a spin is 30 / 55 / 80 CP at the 10 / 20 / 30 CP regions, "10 pull cost: 300/550/800" (no discount for 10, the same rule as every armory), "it takes 30 pulls to get 1 guaranteed Golden Voucher", "3 major leg weps cost 5 vouchers each", minor ones 3, "3 epic char cost 1 voucher each", "leg operator skill costs 2 voucher". So it rides the armory model with the VOUCHER as its item (`spins: 30`, `noun: 'Voucher'`): a calculator line's size is the vouchers its chosen rewards cost (utils/drawCost.js armorySize). A reward with `picker: 'count'` gets its own how-many dropdown in the calculator's Set Up Vault; the rest share one tick list. `rewards` holds what Fallout offers, the only vault seen: 3 major and 5 minor legendary weapons ("total of 8"), 1 legendary operator skill, 3 epic characters, 35 vouchers for everything. Bottle Caps (300 trade for a voucher, from duplicate fillers) are luck, so they are never priced; the page and the calculator say so.
+    seriesVault: { name: 'Series Vault', tier: 'legendary', spins: 30, noun: 'Voucher', spinCp: { region_10: 30, region_20: 55, region_30: 80 }, vault: {
+        rewards: [
+            { id: 'major', name: 'Major Legendary Weapon', short: 'Major Weapon', tier: 'legendary', vouchers: 5, count: 3, picker: 'count' },
+            { id: 'minor', name: 'Minor Legendary Weapon', short: 'Minor Weapon', tier: 'legendary', vouchers: 3, count: 5, picker: 'count' },
+            { id: 'skill', name: 'Legendary Operator Skill', short: 'Operator Skill', tier: 'legendary', vouchers: 2, count: 1 },
+            { id: 'epic', name: 'Epic Character', short: 'Epic Character', tier: 'epic', vouchers: 1, count: 3 }
+        ],
+        capsPerVoucher: 300
+    } }
 };
 // What one spin costs in an armory at a region: its own `spinCp` when it has one (the Epic Characters armory), else the shared ARMORY_SPIN_CP. null for an unknown key or region, never an estimate.
 function armorySpinCp(key, regionKey) {
@@ -135,16 +145,28 @@ function armorySpinCp(key, regionKey) {
     if (!a) return null;
     return (a.spinCp || ARMORY_SPIN_CP)[regionKey] ?? null;
 }
+// A Series Vault is an armory whose item is a voucher (see SERIES_ARMORY.seriesVault).
+function isVaultKey(key) { return Boolean(SERIES_ARMORY[key] && SERIES_ARMORY[key].vault); }
+// The vouchers a set of reward counts costs, in `rewards` order; every reward when `counts` is omitted (the whole vault).
+function vaultVouchers(key, counts = null) {
+    const v = isVaultKey(key) ? SERIES_ARMORY[key].vault : null;
+    if (!v) return null;
+    return v.rewards.reduce((sum, r, i) => sum + r.vouchers * (counts ? Math.max(0, Math.min(r.count, Math.floor(Number(counts[i]) || 0))) : r.count), 0);
+}
+// The armory page holds the armories; a vault has a page of its own (its voucher exchange and strategies do not fit beside them).
+const ARMORY_PAGE_KEYS = Object.keys(SERIES_ARMORY).filter(k => !isVaultKey(k));
+const VAULT_KEYS = Object.keys(SERIES_ARMORY).filter(isVaultKey);
 // The item counts he has seen in a real armory ("havent seen less or more than that").
 const ARMORY_ITEM_COUNTS = [3, 4, 5, 6];
 // The 3rd page, his placement: "probably page #3, with page 4 and 5 being the advanced draws".
 const ARMORY_PAGE_INDEX = SUBPAGES.length; // = 2 (the 3rd page)
 
-// The Advanced Double Legendary Weapon Draw (2026-07-21) gets its own dedicated page AFTER the two key-driven pages (and, since 2026-10-18 11:06 EDT, after the Series Armory page) -- it doesn't fit the shared `draws: []` model buildDrawEntries renders, so it's built by its own function (buildAdvancedDoubleLegendaryEntry) and is intentionally NOT part of SUBPAGES. TOTAL_PAGES is what the pagination row + page clamp use, so it must include this page.
-const ADVANCED_PAGE_INDEX = ARMORY_PAGE_INDEX + 1; // = 3 (the 4th page)
+// The Advanced Double Legendary Weapon Draw (2026-07-21) gets its own dedicated page AFTER the two key-driven pages (and, since 2026-10-18 11:06 EDT, after the Series Armory page) -- it doesn't fit the shared `draws: []` model buildDrawEntries renders, so it's built by its own function (buildAdvancedDoubleLegendaryEntry) and is intentionally NOT part of SUBPAGES. TOTAL_PAGES is what the pagination row + page clamp use, so it must include this page. The Series Vault's own page, right after the armories (2026-12-11 12:07 EST), so the two Advanced pages move one along.
+const VAULT_PAGE_INDEX = ARMORY_PAGE_INDEX + 1; // = 3 (the 4th page)
+const ADVANCED_PAGE_INDEX = VAULT_PAGE_INDEX + 1; // = 4 (the 5th page)
 // The Advanced Double Legendary CHARACTER Draw (2026-08-07) gets its own page right after the Weapon Advanced page, same "doesn't fit SUBPAGES' model" reasoning -- built by buildAdvancedDoubleLegendaryCharacterEntry. If you add more key-driven pages, push to SUBPAGES; both ADVANCED_PAGE_INDEX/CHARACTER_ADVANCED_PAGE_INDEX/TOTAL_PAGES re-derive automatically and this page stays last.
-const CHARACTER_ADVANCED_PAGE_INDEX = ADVANCED_PAGE_INDEX + 1; // = 4 (the 5th page)
-const TOTAL_PAGES = SUBPAGES.length + 3;      // 2 key pages + the Series Armory page + the 2 Advanced pages
+const CHARACTER_ADVANCED_PAGE_INDEX = ADVANCED_PAGE_INDEX + 1; // = 5 (the 6th page)
+const TOTAL_PAGES = SUBPAGES.length + 4;      // 2 key pages + the Series Armory page + the Series Vault page + the 2 Advanced pages
 
 // THE MYTHIC UPGRADE LADDERS (2026-10-17 11:50 EDT, Harkirat). The card and coin counts are the same in every region; only the 10x upgrade spin's price differs (`upgrade.perDraw` in DRAW_DATA). `upgrade.count` there is the AVERAGE number of 10x spins that collects the full amount, so one spin averages full ÷ count (about 197.5 cards, about 201 coins). Weapon: the cumulative cards to reach Levels 1–5. Character: three Tech paths of three sub-tiers each, every sub-tier only after the one before it, plus Final Form, which needs at least 7 of the 9 sub-tiers.
 const MYTHIC_UPGRADE = {
@@ -231,7 +253,7 @@ function withInnerDividers(entryGroups, spacing = 1) {
     const components = [];
     entryGroups.forEach((blocks, i) => {
         if (i > 0) components.push({ type: 14, spacing, divider: true });
-        blocks.forEach(content => components.push({ type: 10, content }));
+        blocks.forEach(content => components.push(typeof content === 'string' ? { type: 10, content } : content));
     });
     return components;
 }
@@ -337,12 +359,49 @@ function buildArmoryEntries(regionKey, keys) {
     });
 }
 
+// THE SERIES VAULT PAGE (2026-12-11 12:07 EST, Harkirat: "use this information to design and structure the data for /draw prices, come up with the strategies"). The armory entry's two blocks (a quoted price per voucher, the spin line), then the voucher exchange, the strategy and the Bottle Caps note. Every figure is derived from SERIES_ARMORY.seriesVault: a voucher is `spins` spins at the region's spin price, a reward is its vouchers times that.
+function buildVaultEntry(regionKey, key) {
+    const a = SERIES_ARMORY[key];
+    const rewards = a.vault.rewards;
+    const perSpin = armorySpinCp(key, regionKey) || armorySpinCp(key, 'region_10');
+    const perVoucher = perSpin * a.spins;
+    const cp = n => `**\`${formatCP(n)} CP\`**`;
+    const plural = (n, word) => `${formatCP(n)} ${word}${n === 1 ? '' : 's'}`;
+    const byId = id => rewards.find(r => r.id === id) || { count: 0, vouchers: 0 };
+    const weapons = ['major', 'minor'].map(byId);
+    const weaponCount = weapons.reduce((n, r) => n + r.count, 0);
+    // "Main Rewards" names what the vault holds by how it is bought, the weapons split major / minor because they cost differently.
+    const holds = [`${weapons[0].count} Major + ${weapons[1].count} Minor Legendary Weapons`, ...rewards.filter(r => !['major', 'minor'].includes(r.id)).map(r => `${r.count} ${r.name}${r.count === 1 ? '' : 's'}`)].join(' · ');
+    // HIS LAYOUT (2026-12-11 13:09 EST, Harkirat's mock "try this?"): a `###` bold heading, four text boxes (the price, the spin line, the exchange, Cost to Collect with the two tips), bold labels instead of `###` inside, each goal's name small above its line. His second edit (2026-12-11 13:17 EST): the goal's name and CP on one bold line, its vouchers and spins small under it. His mock wrote the small line on Everything and the name small on the characters; read as one pattern for all four. No CP emoji on these lines (2026-12-11 13:19 EST, Harkirat: "can we remove the cp emoji from the 'cost to collect' section").
+    const goalLine = (label, vouchers) => `**${label}:** ${cp(vouchers * perVoucher)}\n-# ${plural(vouchers, 'Voucher')} ⌇ ${formatCP(vouchers * a.spins)} Spins`;
+    // A small space, no line, between the spin line, the exchange and Cost to Collect (his `==divider:false small`).
+    const space = { type: 14, spacing: 1, divider: false };
+    return [
+        `### **${tierIcon(a.tier)} ${a.name.toUpperCase()}**\n> ${emojis.cp2} ${cp(perVoucher)} per Golden Voucher\n-# **Main Rewards:** ${holds}`,
+        `\`${formatCP(perSpin)} CP\` x ${a.spins} Spins = ${cp(perVoucher)}  ⌇  **1 Golden Voucher**\n-# Every ${a.spins} spins guarantee 1 Golden Voucher`,
+        space,
+        // The two section labels in full caps (2026-12-11 13:27 EST, Harkirat: "make voucher exchange and cost to collect full caps").
+        `**VOUCHER EXCHANGE**\n${rewards.map(r => `${tierIcon(r.tier)} **${r.name}** · ${plural(r.vouchers, 'Voucher')} ⌇ ${cp(r.vouchers * perVoucher)}`).join('\n')}`,
+        space,
+        [
+            '**COST TO COLLECT**',
+            goalLine('Everything', vaultVouchers(key)),
+            goalLine(`All ${weaponCount} Legendary Weapons`, weapons.reduce((n, r) => n + r.count * r.vouchers, 0)),
+            goalLine(`All ${weapons[0].count} Major Weapons`, weapons[0].count * weapons[0].vouchers),
+            goalLine(`All ${byId('epic').count} Epic Characters`, byId('epic').count * byId('epic').vouchers),
+            // His edit (2026-12-11 13:12 EST): the Spin in sets of 30 tip is gone, and Bottle Caps is one line with its trade in bold.
+            `> **Bottle Caps:** duplicate rewards turn into Bottle Caps, and **${a.vault.capsPerVoucher} caps trade for 1 extra Golden Voucher**. You'll likely have enough vouchers before needing to do every set of ${a.spins} spins.`
+        ].join('\n')
+    ];
+}
+
 // QUICK JUMP TO ONE DRAW TYPE (2026-10-17 22:02 EDT, Harkirat: "Can we implement a drop down above the region toggle's hint line? A quick jump to a draw type basically. And when in that view, the pagination buttons basically get replaced with a 'back' button to go back to the 'all view'"). A jump target is any DRAW_META key plus the two Advanced pages. The focused view travels as the page value `f<key>` (keys are camelCase, so the `_`-split custom_ids still parse), which is how a region switch keeps the jump.
 const ADVANCED_JUMPS = { advancedWeapon: { name: 'Advanced Double Legendary Weapon Draw', tier: 'legendary', page: ADVANCED_PAGE_INDEX }, advancedCharacter: { name: 'Advanced Double Legendary Character Draw', tier: 'legendary', page: CHARACTER_ADVANCED_PAGE_INDEX } };
-const JUMP_KEYS = [...SUBPAGES.flat(), ...Object.keys(SERIES_ARMORY), ...Object.keys(ADVANCED_JUMPS)];
+// The vault goes LAST (2026-12-11 12:07 EST): a filter travels as a bitmask over this order (filterToken), so inserting it among the armories would re-point every filtered panel already posted.
+const JUMP_KEYS = [...SUBPAGES.flat(), ...ARMORY_PAGE_KEYS, ...Object.keys(ADVANCED_JUMPS), ...VAULT_KEYS];
 function jumpMeta(key) { return DRAW_META[key] || SERIES_ARMORY[key] || ADVANCED_JUMPS[key] || null; }
 // The page a draw sits on in the all view, so Back returns to where that draw lives.
-function pageOfJump(key) { if (SERIES_ARMORY[key]) return ARMORY_PAGE_INDEX; return ADVANCED_JUMPS[key] ? ADVANCED_JUMPS[key].page : Math.max(0, SUBPAGES.findIndex(keys => keys.includes(key))); }
+function pageOfJump(key) { if (isVaultKey(key)) return VAULT_PAGE_INDEX; if (SERIES_ARMORY[key]) return ARMORY_PAGE_INDEX; return ADVANCED_JUMPS[key] ? ADVANCED_JUMPS[key].page : Math.max(0, SUBPAGES.findIndex(keys => keys.includes(key))); }
 
 // FILTER DRAWS TO VIEW (2026-10-21 11:50 EDT, Harkirat: "instead of jump to a draw type, can we make it a \"filter draw to view\" or something? where it's a multi select dropdown, that allows you to pick the draw types you want to filter for and shows those?"). Replaces the single-pick quick jump above as the panel's dropdown; `price_jump_` still answers panels posted before. The picked set travels as `m<hex>`, a bitmask over JUMP_KEYS' order, so all 14 draw types fit in any custom_id; a set that does not fit one message pages on its own as `m<hex>p<n>`. One draw on its first page stays `f<key>`, which is what the slash command's `type:` sends.
 function filterToken(keys, page = 0) {
@@ -364,8 +423,8 @@ function filterOf(subpage) {
 function entryComponentsFor(regionKey, key) {
     if (key === 'advancedWeapon') return buildAdvancedDoubleLegendaryEntry(regionKey);
     if (key === 'advancedCharacter') return buildAdvancedDoubleLegendaryCharacterEntry(regionKey);
-    const blocks = SERIES_ARMORY[key] ? buildArmoryEntries(regionKey, [key])[0] : buildDrawEntries(regionKey, [key])[0];
-    return blocks.map(content => ({ type: 10, content }));
+    const blocks = isVaultKey(key) ? buildVaultEntry(regionKey, key) : SERIES_ARMORY[key] ? buildArmoryEntries(regionKey, [key])[0] : buildDrawEntries(regionKey, [key])[0];
+    return blocks.map(content => (typeof content === 'string' ? { type: 10, content } : content));
 }
 function joinEntries(groups, spacing) {
     return groups.flatMap((group, i) => (i > 0 ? [{ type: 14, spacing, divider: true }, ...group] : group));
@@ -380,15 +439,17 @@ function filterSummary(keys, regionKey = null) {
     const regionLine = regionKey ? `\n-# **Region:** *${regionKey.split('_')[1]} CP region prices*` : '';
     if (!keys.length) return `-# **Filter:** *Showing all draws*${regionLine}`;
     return FILTER_GROUPS
-        .map(group => ({ label: group.line, picked: group.keys.filter(k => keys.includes(k)) }))
+        .map(group => ({ label: group.line, names: group.names || {}, picked: group.keys.filter(k => keys.includes(k)) }))
         .filter(g => g.picked.length)
-        .map(g => `-# **${g.label}:** ${g.picked.map(k => `*${SHORT_NAME[k] || jumpMeta(k).name}*`).join(', ')}`)
+        .map(g => `-# **${g.label}:** ${g.picked.map(k => `*${g.names[k] || SHORT_NAME[k] || jumpMeta(k).name}*`).join(', ')}`)
         .join('\n') + regionLine;
 }
 // The pop-up Filter opens: one dropdown per kind of draw (2026-10-21 13:14 EDT, Harkirat: "separate the filter modal to \"normal draws\", \"series armory\", and \"advanced draws\""), the picked ones ticked; leaving all three empty shows every draw again.
 const FILTER_GROUPS = [
     { id: 'normal', label: 'Normal Draws', line: 'Regular', keys: SUBPAGES.flat() },
-    { id: 'armory', label: 'Series Armory', line: 'Armory', keys: Object.keys(SERIES_ARMORY) },
+    { id: 'armory', label: 'Series Armory', line: 'Armory', keys: ARMORY_PAGE_KEYS },
+    // The filter line reads "Series: Vault" (2026-12-11 12:36 EST, Harkirat: "for category, put it as 'series: vault'"), so the label is the category and `names` gives the draw its short name on that line only.
+    { id: 'vault', label: 'Series Vault', line: 'Series', keys: VAULT_KEYS, names: { seriesVault: 'Vault' } },
     { id: 'advanced', label: 'Advanced Draws', line: 'Advanced', keys: Object.keys(ADVANCED_JUMPS) }
 ];
 function buildFilterModal(regionKey, keys) {
@@ -398,7 +459,7 @@ function buildFilterModal(regionKey, keys) {
         components: FILTER_GROUPS.map((group, i) => ({
             type: 18,
             label: group.label,
-            ...(i === 0 ? { description: 'Leave all three empty to show every draw' } : {}),
+            ...(i === 0 ? { description: 'Leave them all empty to show every draw' } : {}),
             component: require('../utils/formChoice').asChoice({
                 type: 3,
                 custom_id: group.id,
@@ -450,7 +511,9 @@ function buildContainer(regionKey, accentColor = PRESET_ACCENT, isEphemeral = fa
         currentPage = Math.min(Math.max(Number(subpage) || 0, 0), TOTAL_PAGES - 1);
         // Flat, divider-separated sequence per drawPrices_ui.json — no group headers at all. Split across pages to stay under Discord's 40-component cap now that each entry can render as up to 3 separate Text Displays. Large divider spacing (2) between draw entries everywhere (2026-07-12, Harkirat's "large spacing across the board"). The two Advanced pages (4th and 5th) and the Series Armory page (3rd) are each rendered by their own builder since neither fits the shared key/`draws: []` model; every other page goes through buildDrawEntries.
         entrySections = currentPage === ARMORY_PAGE_INDEX
-            ? withInnerDividers(buildArmoryEntries(regionKey, Object.keys(SERIES_ARMORY)), innerDividerSpacing)
+            ? withInnerDividers(buildArmoryEntries(regionKey, ARMORY_PAGE_KEYS), innerDividerSpacing)
+            : currentPage === VAULT_PAGE_INDEX
+            ? withInnerDividers(VAULT_KEYS.map(key => buildVaultEntry(regionKey, key)), innerDividerSpacing)
             : currentPage === ADVANCED_PAGE_INDEX
             ? buildAdvancedDoubleLegendaryEntry(regionKey)
             : currentPage === CHARACTER_ADVANCED_PAGE_INDEX
@@ -549,7 +612,7 @@ function addCalculatorShortcutOptions(sub) {
 module.exports = {
     // Exported so utils/drawCost.js can do remainder math over the same arrays rather than keeping a second copy -- a second copy is exactly the drift DRAW_DATA's own header comment exists to prevent. PRESET_ACCENT is exported so commands/drawCalculator.js inherits the same CP Emerald accent (design decision 1: the calculator "sits beside the pricing data it reads"). buildDrawEntries/UPGRADE_LABEL/formatCP exported 2026-08-26 17:25 EDT so the calculator's own per-draw summary block can reuse THIS command's exact rendering -- Harkirat's own mockup for the redesign was built by pasting a real /draw prices entry in verbatim, so the two must never drift apart into two similar-looking but independently-maintained copies.
     DRAW_DATA, DRAW_META, REGION_ORDER, REGION_EMOJI_KEY, PRESET_ACCENT,
-    buildDrawEntries, SERIES_ARMORY, ARMORY_SPIN_CP, armorySpinCp, JUMP_KEYS, jumpMeta, filterToken, filterOf, buildFilterModal, FILTER_GROUPS, MYTHIC_UPGRADE, upgradeFullAmount,
+    buildDrawEntries, SERIES_ARMORY, ARMORY_SPIN_CP, armorySpinCp, isVaultKey, vaultVouchers, buildVaultEntry, VAULT_PAGE_INDEX, JUMP_KEYS, jumpMeta, filterToken, filterOf, buildFilterModal, FILTER_GROUPS, MYTHIC_UPGRADE, upgradeFullAmount,
     // The two Advanced pages' per-pull arrays, for /draw calculator (2026-10-18 21:51 EDT): priced from these same numbers, never a copy.
     ADVANCED_DOUBLE_LEGENDARY, ADVANCED_DOUBLE_LEGENDARY_CHARACTER,
 

@@ -1323,7 +1323,8 @@ t('/draw prices: the Series Armory page is page 3, priced per item and per full 
     assert.ok(p10.indexOf('MYTHIC WEAPON SERIES ARMORY') < p10.indexOf('LEGENDARY WEAPON SERIES ARMORY'), 'Mythic first, as on page 1');
     assert.ok(!/MYTHIC CHARACTER SERIES ARMORY/.test(p10), 'there is no Mythic Character armory');
     assert.ok(text('region_30', 2).includes('`120 CP` x 120 Spins ⌇ **`14,400 CP`**') && text('region_20', 2).includes('`80 CP` x 75 Spins ⌇ **`6,000 CP`**'));
-    assert.ok(text('region_10', 3).includes('ADVANCED DOUBLE LEGENDARY WEAPON DRAW') && text('region_10', 4).includes('ADVANCED DOUBLE LEGENDARY CHARACTER DRAW'), 'the Advanced pages are 4 and 5');
+    // The Series Vault took page 4 (2026-12-11 12:09 EST), so the Advanced pages are 5 and 6.
+    assert.ok(text('region_10', 4).includes('ADVANCED DOUBLE LEGENDARY WEAPON DRAW') && text('region_10', 5).includes('ADVANCED DOUBLE LEGENDARY CHARACTER DRAW'), 'the Advanced pages are 5 and 6');
     const one = text('region_10', 'farmoryLegendaryCharacter');
     assert.ok(one.includes('LEGENDARY CHARACTER SERIES ARMORY') && !one.includes('MYTHIC WEAPON SERIES ARMORY'), one);
     assert.ok(!p10.includes("didn't get lucky"), 'no no-luck note: the page is the full breakdown, like the other draws (his call, 2026-10-18 10:46 EDT)');
@@ -1358,6 +1359,55 @@ t('the Epic Characters Series Armory: 85 pulls at 10 / 20 / 30 CP a pull, 4 char
     assert.ok(!Object.keys(DRAW_META).includes('armoryEpicCharacter'), 'stays out of DRAW_META like every armory');
 });
 
+t('the Series Vault: 30 spins per Golden Voucher at 30 / 55 / 80 CP, rewards bought with vouchers, its own page, and a calculator line priced by the vouchers its rewards cost (2026-12-11 12:09 EST, Fallout)', () => {
+    const dp = require('../commands/drawprices');
+    const dc = require('../commands/drawCalculator');
+    const { basketCost: bc, pullCount: pc, armorySize, spentSoFar } = require('../utils/drawCost');
+    const flat = c => [c, ...(c.components || []).flatMap(flat), ...(c.accessory ? [c.accessory] : [])];
+    const text = (region, view) => dp.buildContainer(region, 0, true, view, null).flatMap(flat).filter(c => c.type === 10).map(c => c.content).join('\n');
+    // His figures: a spin is 30 / 55 / 80 CP, 30 spins guarantee a Golden Voucher; a major weapon is 5 vouchers, a minor 3, the operator skill 2, an epic character 1. Fallout holds 3 major, 5 minor, 1 skill, 3 characters.
+    assert.deepStrictEqual(['region_10', 'region_20', 'region_30'].map(r => dp.armorySpinCp('seriesVault', r)), [30, 55, 80]);
+    assert.strictEqual(dp.vaultVouchers('seriesVault'), 35, '3 x 5 + 5 x 3 + 1 x 2 + 3 x 1');
+    assert.strictEqual(dp.vaultVouchers('seriesVault', [1, 0, 1, 0]), 7);
+    assert.strictEqual(dp.vaultVouchers('seriesVault', [9, 9, 9, 9]), 35, 'a count never passes what the vault holds');
+    const page = text('region_10', 3);
+    assert.ok(page.includes('SERIES VAULT') && page.includes('### **') && page.includes('**`900 CP`** per Golden Voucher') && page.includes('`30 CP` x 30 Spins = **`900 CP`**  ⌇  **1 Golden Voucher**'), page);
+    assert.ok(page.includes('**Major Legendary Weapon** · 5 Vouchers ⌇ **`4,500 CP`**') && page.includes('**Minor Legendary Weapon** · 3 Vouchers ⌇ **`2,700 CP`**') && page.includes('**Legendary Operator Skill** · 2 Vouchers ⌇ **`1,800 CP`**') && page.includes('**Epic Character** · 1 Voucher ⌇ **`900 CP`**'), page);
+    assert.ok(page.includes('**Everything:** **`31,500 CP`**\n-# 35 Vouchers ⌇ 1,050 Spins') && page.includes('**All 8 Legendary Weapons:** ') && page.includes('-# 30 Vouchers ⌇ 900 Spins') && page.includes('-# 15 Vouchers ⌇ 450 Spins') && page.includes('**All 3 Epic Characters:** ') && page.includes('-# 3 Vouchers ⌇ 90 Spins'), page);
+    assert.ok(page.includes('**COST TO COLLECT**') && page.includes('**VOUCHER EXCHANGE**') && !page.includes('The Strategy'), 'his layout: bold labels, not a strategy');
+    assert.ok(/Bottle Caps:\*\* duplicate rewards turn into Bottle Caps, and \*\*300 caps trade for 1 extra Golden Voucher\*\*\. You'll likely have enough vouchers before needing to do every set of 30 spins\./.test(page), 'the Bottle Caps note, his wording');
+    assert.ok(!page.includes('Spin in sets of'), 'his edit dropped the Spin in sets of 30 tip');
+    assert.ok(text('region_20', 3).includes('`55 CP` x 30 Spins = **`1,650 CP`**') && text('region_30', 3).includes('**`2,400 CP`** per Golden Voucher') && text('region_30', 3).includes('**`84,000 CP`**'), 'everything at 30 CP is 35 x 2,400');
+    assert.ok(!text('region_10', 2).includes('SERIES VAULT'), 'not on the armory page');
+    assert.ok(text('region_10', 'fseriesVault').includes('SERIES VAULT') && !text('region_10', 'fseriesVault').includes('ARMORY'), 'the filter opens it alone');
+    assert.ok(text('region_10', 'fseriesVault').includes('-# **Series:** *Vault*'), 'its filter line reads Series: Vault (his wording)');
+    assert.strictEqual(dp.JUMP_KEYS[dp.JUMP_KEYS.length - 1], 'seriesVault', 'last in the filter order, so a filter already posted keeps its draws');
+    // The calculator: the line's size is the vouchers its rewards cost; each voucher is 30 spins; Bottle Cap vouchers come off what is left and are not spent CP.
+    const line = { drawKey: 'seriesVault', pullsDone: 0, size: 7, vaultWant: [1, 0, 1, 0] };
+    assert.strictEqual(pc('region_10', 'seriesVault', line), 7);
+    assert.strictEqual(bc('region_10', [line], false).total, 7 * 900);
+    assert.strictEqual(bc('region_30', [line], false).total, 7 * 2400);
+    assert.strictEqual(bc('region_10', [{ ...line, pullsDone: 2, spinsIn: 12 }], false).total, 5 * 900 - 12 * 30);
+    assert.strictEqual(bc('region_10', [{ ...line, capVouchers: 2 }], false).total, 5 * 900, 'Bottle Cap vouchers come off what is left');
+    assert.strictEqual(spentSoFar('region_10', 'seriesVault', 2, { ...line, capVouchers: 2, spinsIn: 12 }), 2 * 900 + 12 * 30, 'spent counts spins, never cap vouchers');
+    assert.strictEqual(armorySize({ ...line, capVouchers: 9 }), 0, 'caps that cover it all: finished, not unset');
+    assert.strictEqual(armorySize({ drawKey: 'seriesVault', pullsDone: 0 }), null, 'no rewards picked yet');
+    assert.strictEqual(bc('region_10', [{ drawKey: 'seriesVault', pullsDone: 0 }], false).total, 0, 'not priced until set up');
+    // Set Up Vault: a how-many dropdown per weapon kind, one tick list for the skill and the characters, then Bottle Cap vouchers and spins in: five fields, Discord's most.
+    const modal = dc.buildSpinsInModal(dc.defaultState(), { region: 'region_10', banners: [line] }, 0);
+    assert.deepStrictEqual(modal.components.map(c => c.label), ['Major Legendary Weapons', 'Minor Legendary Weapons', 'Operator Skill & Epic Characters', 'Vouchers from Bottle Caps', 'Spins toward the next voucher']);
+    const pick = i => modal.components[i].component.options;
+    assert.deepStrictEqual([pick(0).length, pick(1).length, pick(2).length], [4, 6, 4], 'None to 3 majors, None to 5 minors, the skill and 3 characters');
+    assert.deepStrictEqual([0, 1, 2].flatMap(i => pick(i).filter(o => o.default).map(o => o.value)), ['major:1', 'minor:0', 'skill:1']);
+    assert.strictEqual(pick(0)[3].label, '3 Major Weapons');
+    assert.doesNotThrow(() => new (require('discord.js').ModalBuilder)(modal).toJSON(), 'discord.js accepts the pop-up');
+    assert.deepStrictEqual(dc.readVaultModal('seriesVault', ['major:2', 'minor:0', 'epic:1', 'epic:3'], '1', '5'), { want: [2, 0, 0, 2], size: 12, caps: 1, spinsIn: 5, notice: null });
+    const bad = dc.readVaultModal('seriesVault', ['minor:1'], 'lots', '30');
+    assert.ok(bad.caps === null && bad.spinsIn === null && /Bottle Caps/.test(bad.notice) && /Spins In/.test(bad.notice), 'a field that does not read is named, never saved');
+    assert.strictEqual(dc.vaultWantText({ ...line, capVouchers: 1 }), '1 Major Weapon · Operator Skill · 1 from Bottle Caps');
+    assert.deepStrictEqual(dc.seasonLine({ drawKey: 'seriesVault', title: 'Fallout Series Vault', size: 35, vaultWant: [3, 5, 1, 3] }), { drawKey: 'seriesVault', pullsDone: 0, title: 'Fallout Series Vault', size: 35, vaultWant: [3, 5, 1, 3] });
+});
+
 t('/draw prices: the filter shows only the picked draws, pages them to fit, keeps them across a region switch, and every view fits Discord (2026-10-21 11:50 EDT)', () => {
     const dp = require('../commands/drawprices');
     const count = c => (c.components || []).reduce((n, x) => n + 1 + count(x), 0) + (c.accessory ? 1 : 0);
@@ -1373,7 +1423,7 @@ t('/draw prices: the filter shows only the picked draws, pages them to fit, keep
     // A few picked sets: one draw, a mixed handful, every draw.
     const sets = [...keys.map(k => [k]), ['mythicWeapon', 'armoryLegendaryWeapon', 'advancedWeapon'], ['legendaryGunReactive', 'doubleEpicCharacters'], keys];
     for (const region of REGION_ORDER) {
-        for (const view of [0, 1, 2, 3, 4]) {
+        for (const view of [0, 1, 2, 3, 4, 5]) {
             const comps = dp.buildContainer(region, 0, true, view, null);
             fits(comps, `${region} page ${view}`);
             const all = comps.flatMap(flat);
@@ -1402,17 +1452,17 @@ t('/draw prices: the filter shows only the picked draws, pages them to fit, keep
                 fits(comps, `${region} ${token}`);
                 const all = comps.flatMap(flat);
                 const { SHORT_NAME } = require('../commands/drawCalculator');
-                const line = all.find(c => c.type === 10 && /^-# \*\*(Regular|Armory|Advanced):\*\*/.test(c.content));
+                const line = all.find(c => c.type === 10 && /^-# \*\*(Regular|Armory|Series|Advanced):\*\*/.test(c.content));
                 const expected = dp.FILTER_GROUPS.map(g => [g.line, g.keys.filter(k => ordered.includes(k))]).filter(([, ks]) => ks.length)
-                    .map(([label, ks]) => `-# **${label}:** ${ks.map(k => `*${SHORT_NAME[k] || dp.jumpMeta(k).name}*`).join(', ')}`).join('\n') + `\n-# **Region:** *${region.split('_')[1]} CP region prices*`;
+                    .map(([label, ks]) => `-# **${label}:** ${ks.map(k => `*${(label === 'Series' && k === 'seriesVault' ? 'Vault' : null) || SHORT_NAME[k] || dp.jumpMeta(k).name}*`).join(', ')}`).join('\n') + `\n-# **Region:** *${region.split('_')[1]} CP region prices*`;
                 assert.strictEqual(line.content, expected, `${region} ${token}: one small line per kind of draw picked, comma-separated`);
                 assert.ok(!all.some(c => c.type === 9 && c.components.some(x => x === line)), `${region} ${token}: once filtered the line is plain text, not a section`);
                 const filterRow = all.find(c => c.type === 1 && c.components.some(x => x.label === 'Filter Again'));
                 assert.deepStrictEqual(filterRow && filterRow.components.map(x => x.label), ['Show All Draws', 'Filter Again'], `${region} ${token}: Show All Draws and Filter Again share a row`);
                 assert.ok(filterRow.components[1].custom_id === `price_filteropen_${region}_${token}`, `${region} ${token}: Filter Again carries the filter`);
                 const modal = dp.buildFilterModal(region, ordered);
-                assert.deepStrictEqual(modal.components.map(c => c.label), ['Normal Draws', 'Series Armory', 'Advanced Draws'], 'the pop-up has his three groups');
-                assert.deepStrictEqual(modal.components.flatMap(c => c.component.options.map(o => o.value)).sort(), [...keys].sort(), 'the three groups hold every draw once');
+                assert.deepStrictEqual(modal.components.map(c => c.label), ['Normal Draws', 'Series Armory', 'Series Vault', 'Advanced Draws'], 'the pop-up has his three groups and the Series Vault');
+                assert.deepStrictEqual(modal.components.flatMap(c => c.component.options.map(o => o.value)).sort(), [...keys].sort(), 'the groups hold every draw once');
                 assert.deepStrictEqual(modal.components.flatMap(c => c.component.options.filter(o => o.default).map(o => o.value)).sort(), [...ordered].sort(), `${region} ${token}: the pop-up ticks the picked draws`);
                 assert.doesNotThrow(() => new (require('discord.js').ModalBuilder)(modal).toJSON(), 'discord.js accepts the pop-up');
                 assert.ok(all.some(c => c.type === 2 && c.label === 'Show All Draws'), `${region} ${token}: Show All Draws in a filtered view`);

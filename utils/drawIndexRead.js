@@ -14,7 +14,7 @@ const PROMPT = `This picture should be a Call of Duty Mobile lucky draw poster o
 - title: the draw's title as printed, in Title Case, or "" when the picture prints no title (a slogan or tagline is not a title).
 - items: every Mythic, Legendary and Epic reward whose name is printed, highest rarity first, as "WEAPON - Skin Name" or "Character - Skin Name" when both are printed, spelled as printed but in Title Case (keep weapon model names the way the game writes them: AK117, M4, Krig 6, Type 25, DL Q33, MG82). tier: "mythic" (red frame or badge), "legendary" (orange or gold), "epic" (purple), or "none" when the picture shows no frame or badge for that reward. kind: "weapon", "character" (an operator), "vehicle", or "other" (an emote, a charm), from what the reward is.
 - comments: only a CONDITION line the picture prints about getting the rewards ("Acquire Both ... to Unlock ..."), else []. A slogan or tagline ("Lady Boss Is Here", "Get not one, but two legendary weapons") is not a comment.
-- printed: true for each of these words the picture prints: seriesArmory ("Series Armory" or "Armory"), itGoesTwo ("It Goes Two" or "Advanced"), sevenSpins ("7 Spins"), pickYourReward ("Pick Your Reward"), mythicDrop ("Mythic Drop").
+- printed: true for each of these words the picture prints: seriesArmory ("Series Armory" or "Armory"), seriesVault ("Series Vault" or "Vault"), itGoesTwo ("It Goes Two" or "Advanced"), sevenSpins ("7 Spins"), pickYourReward ("Pick Your Reward"), mythicDrop ("Mythic Drop").
 - draws: how many different draws the picture shows (1 for a normal poster; more for a calendar or a collage).
 - notDraw: true when the picture is not a lucky draw at all.`;
 
@@ -25,7 +25,7 @@ const SCHEMA = {
         title: { type: 'STRING' },
         items: { type: 'ARRAY', items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, tier: { type: 'STRING', enum: [...TIERS, 'none'] }, kind: { type: 'STRING', enum: KINDS } }, required: ['name', 'tier'] } },
         comments: { type: 'ARRAY', items: { type: 'STRING' } },
-        printed: { type: 'OBJECT', properties: { seriesArmory: B, itGoesTwo: B, sevenSpins: B, pickYourReward: B, mythicDrop: B } },
+        printed: { type: 'OBJECT', properties: { seriesArmory: B, seriesVault: B, itGoesTwo: B, sevenSpins: B, pickYourReward: B, mythicDrop: B } },
         draws: { type: 'INTEGER' },
         notDraw: B,
     },
@@ -54,7 +54,7 @@ function shapeRead(parsed) {
         items,
         // A condition line names a way to get something; a slogan does not (the dev probe, 2026-11-16 12:59 EST: Lethal Pair's "Get not one, but two legendary weapons in one draw!" came back as a comment despite the prompt). Only lines with a condition word are kept.
         comments: (Array.isArray(p.comments) ? p.comments : []).map(c => clean(c, 150)).filter(c => c && /\b(acquire|unlock|obtain|collect|guarantee[ds]?|both|all \d|aka|exclusive|bonus|free)\b/i.test(c)).slice(0, 3),
-        printed: Object.fromEntries(['seriesArmory', 'itGoesTwo', 'sevenSpins', 'pickYourReward', 'mythicDrop'].map(k => [k, printed[k] === true])),
+        printed: Object.fromEntries(['seriesArmory', 'seriesVault', 'itGoesTwo', 'sevenSpins', 'pickYourReward', 'mythicDrop'].map(k => [k, printed[k] === true])),
         draws: Number.isInteger(p.draws) && p.draws > 0 ? p.draws : 1,
         notDraw: p.notDraw === true,
     };
@@ -108,6 +108,8 @@ function typeByRule(items, printed = {}) {
     const r = (type) => ({ type, settled: true });
     if (printed.sevenSpins) return r('sevenSpinLegendaryWeapon');
     if (printed.pickYourReward) return r('pickYourRewardCard');
+    // A Series Vault poster (2026-12-11 12:07 EST, Fallout): its rewards are bought with vouchers, so the tiers on it say nothing the words do not.
+    if (printed.seriesVault) return r('seriesVault');
     if (printed.seriesArmory) {
         if (mW) return r('armoryMythicWeapon');
         if (lC && !lW) return r('armoryLegendaryCharacter');

@@ -223,6 +223,17 @@
               "default": false
             },
             {
+              "label": "Series Vault",
+              "value": "seriesVault",
+              "description": "Bulk tag: type: sv",
+              "emoji": {
+                "id": "1523190105152688158",
+                "name": "5Legendary_CODM",
+                "animated": false
+              },
+              "default": false
+            },
+            {
               "label": "Secret Cache",
               "value": "secretCache",
               "description": "Free, not priced. Bulk tag: type: sc",
@@ -473,6 +484,17 @@
               "label": "Advanced Double Legendary Character Draw",
               "value": "advancedCharacter",
               "description": "Bulk tag: type: adlc",
+              "emoji": {
+                "id": "1523190105152688158",
+                "name": "5Legendary_CODM",
+                "animated": false
+              },
+              "default": false
+            },
+            {
+              "label": "Series Vault",
+              "value": "seriesVault",
+              "description": "Bulk tag: type: sv",
               "emoji": {
                 "id": "1523190105152688158",
                 "name": "5Legendary_CODM",
