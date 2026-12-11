@@ -374,7 +374,8 @@ function buildVaultEntry(regionKey, key) {
     const holds = [`${weapons[0].count} Major + ${weapons[1].count} Minor Legendary Weapons`, ...rewards.filter(r => !['major', 'minor'].includes(r.id)).map(r => `${r.count} ${r.name}${r.count === 1 ? '' : 's'}`)].join(' · ');
     // HIS LAYOUT (2026-12-11 13:09 EST, Harkirat's mock "try this?"): a `###` bold heading, four text boxes (the price, the spin line, the exchange, Cost to Collect with the two tips), bold labels instead of `###` inside, each goal's name small above its line.
     // His second edit (2026-12-11 13:17 EST): the goal's name and CP on one bold line, its vouchers and spins small under it. His mock wrote the small line on Everything and the name small on the characters; read as one pattern for all four.
-    const goalLine = (label, vouchers) => `**${label}:** ${emojis.cp2} ${cp(vouchers * perVoucher)}\n-# ${plural(vouchers, 'Voucher')} ⌇ ${formatCP(vouchers * a.spins)} Spins`;
+    // No CP emoji on these lines (2026-12-11 13:19 EST, Harkirat: "can we remove the cp emoji from the 'cost to collect' section").
+    const goalLine = (label, vouchers) => `**${label}:** ${cp(vouchers * perVoucher)}\n-# ${plural(vouchers, 'Voucher')} ⌇ ${formatCP(vouchers * a.spins)} Spins`;
     // A small space, no line, between the spin line, the exchange and Cost to Collect (his `==divider:false small`).
     const space = { type: 14, spacing: 1, divider: false };
     return [
