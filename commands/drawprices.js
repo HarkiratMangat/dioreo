@@ -428,16 +428,17 @@ function filterSummary(keys, regionKey = null) {
     const regionLine = regionKey ? `\n-# **Region:** *${regionKey.split('_')[1]} CP region prices*` : '';
     if (!keys.length) return `-# **Filter:** *Showing all draws*${regionLine}`;
     return FILTER_GROUPS
-        .map(group => ({ label: group.line, picked: group.keys.filter(k => keys.includes(k)) }))
+        .map(group => ({ label: group.line, names: group.names || {}, picked: group.keys.filter(k => keys.includes(k)) }))
         .filter(g => g.picked.length)
-        .map(g => `-# **${g.label}:** ${g.picked.map(k => `*${SHORT_NAME[k] || jumpMeta(k).name}*`).join(', ')}`)
+        .map(g => `-# **${g.label}:** ${g.picked.map(k => `*${g.names[k] || SHORT_NAME[k] || jumpMeta(k).name}*`).join(', ')}`)
         .join('\n') + regionLine;
 }
 // The pop-up Filter opens: one dropdown per kind of draw (2026-10-21 13:14 EDT, Harkirat: "separate the filter modal to \"normal draws\", \"series armory\", and \"advanced draws\""), the picked ones ticked; leaving all three empty shows every draw again.
 const FILTER_GROUPS = [
     { id: 'normal', label: 'Normal Draws', line: 'Regular', keys: SUBPAGES.flat() },
     { id: 'armory', label: 'Series Armory', line: 'Armory', keys: ARMORY_PAGE_KEYS },
-    { id: 'vault', label: 'Series Vault', line: 'Vault', keys: VAULT_KEYS },
+    // The filter line reads "Series: Vault" (2026-12-11 12:36 EST, Harkirat: "for category, put it as 'series: vault'"), so the label is the category and `names` gives the draw its short name on that line only.
+    { id: 'vault', label: 'Series Vault', line: 'Series', keys: VAULT_KEYS, names: { seriesVault: 'Vault' } },
     { id: 'advanced', label: 'Advanced Draws', line: 'Advanced', keys: Object.keys(ADVANCED_JUMPS) }
 ];
 function buildFilterModal(regionKey, keys) {

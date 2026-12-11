@@ -1378,6 +1378,7 @@ t('the Series Vault: 30 spins per Golden Voucher at 30 / 55 / 80 CP, rewards bou
     assert.ok(text('region_20', 3).includes('`55 CP` x 30 Spins ⌇ **`1,650 CP`**') && text('region_30', 3).includes('**`2,400 CP`** Per Golden Voucher') && text('region_30', 3).includes('**`84,000 CP`**'), 'everything at 30 CP is 35 x 2,400');
     assert.ok(!text('region_10', 2).includes('SERIES VAULT'), 'not on the armory page');
     assert.ok(text('region_10', 'fseriesVault').includes('SERIES VAULT') && !text('region_10', 'fseriesVault').includes('ARMORY'), 'the filter opens it alone');
+    assert.ok(text('region_10', 'fseriesVault').includes('-# **Series:** *Vault*'), 'its filter line reads Series: Vault (his wording)');
     assert.strictEqual(dp.JUMP_KEYS[dp.JUMP_KEYS.length - 1], 'seriesVault', 'last in the filter order, so a filter already posted keeps its draws');
     // The calculator: the line's size is the vouchers its rewards cost; each voucher is 30 spins; Bottle Cap vouchers come off what is left and are not spent CP.
     const line = { drawKey: 'seriesVault', pullsDone: 0, size: 7, vaultWant: [1, 0, 1, 0] };
@@ -1449,9 +1450,9 @@ t('/draw prices: the filter shows only the picked draws, pages them to fit, keep
                 fits(comps, `${region} ${token}`);
                 const all = comps.flatMap(flat);
                 const { SHORT_NAME } = require('../commands/drawCalculator');
-                const line = all.find(c => c.type === 10 && /^-# \*\*(Regular|Armory|Vault|Advanced):\*\*/.test(c.content));
+                const line = all.find(c => c.type === 10 && /^-# \*\*(Regular|Armory|Series|Advanced):\*\*/.test(c.content));
                 const expected = dp.FILTER_GROUPS.map(g => [g.line, g.keys.filter(k => ordered.includes(k))]).filter(([, ks]) => ks.length)
-                    .map(([label, ks]) => `-# **${label}:** ${ks.map(k => `*${SHORT_NAME[k] || dp.jumpMeta(k).name}*`).join(', ')}`).join('\n') + `\n-# **Region:** *${region.split('_')[1]} CP region prices*`;
+                    .map(([label, ks]) => `-# **${label}:** ${ks.map(k => `*${(label === 'Series' && k === 'seriesVault' ? 'Vault' : null) || SHORT_NAME[k] || dp.jumpMeta(k).name}*`).join(', ')}`).join('\n') + `\n-# **Region:** *${region.split('_')[1]} CP region prices*`;
                 assert.strictEqual(line.content, expected, `${region} ${token}: one small line per kind of draw picked, comma-separated`);
                 assert.ok(!all.some(c => c.type === 9 && c.components.some(x => x === line)), `${region} ${token}: once filtered the line is plain text, not a section`);
                 const filterRow = all.find(c => c.type === 1 && c.components.some(x => x.label === 'Filter Again'));
