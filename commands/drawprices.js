@@ -382,10 +382,11 @@ function buildVaultEntry(regionKey, key) {
         `### **${tierIcon(a.tier)} ${a.name.toUpperCase()}**\n> ${emojis.cp2} ${cp(perVoucher)} per Golden Voucher\n-# **Main Rewards:** ${holds}`,
         `\`${formatCP(perSpin)} CP\` x ${a.spins} Spins = ${cp(perVoucher)}  ⌇  **1 Golden Voucher**\n-# Every ${a.spins} spins guarantee 1 Golden Voucher`,
         space,
-        `**Voucher Exchange**\n${rewards.map(r => `${tierIcon(r.tier)} **${r.name}** · ${plural(r.vouchers, 'Voucher')} ⌇ ${cp(r.vouchers * perVoucher)}`).join('\n')}`,
+        // The two section labels in full caps (2026-12-11 13:27 EST, Harkirat: "make voucher exchange and cost to collect full caps").
+        `**VOUCHER EXCHANGE**\n${rewards.map(r => `${tierIcon(r.tier)} **${r.name}** · ${plural(r.vouchers, 'Voucher')} ⌇ ${cp(r.vouchers * perVoucher)}`).join('\n')}`,
         space,
         [
-            '**Cost to Collect**',
+            '**COST TO COLLECT**',
             goalLine('Everything', vaultVouchers(key)),
             goalLine(`All ${weaponCount} Legendary Weapons`, weapons.reduce((n, r) => n + r.count * r.vouchers, 0)),
             goalLine(`All ${weapons[0].count} Major Weapons`, weapons[0].count * weapons[0].vouchers),
