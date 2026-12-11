@@ -992,7 +992,9 @@ function lineExtraButtons(state, basket, index) {
     if (isVaultKey(b.drawKey)) {
         const left = armorySize(b);
         const done = left !== null && (b.pullsDone || 0) >= left;
-        const label = left === null ? 'Set Up Vault' : `${fmt(Number(b.size))} Vouchers · ${done ? 'Finished' : `Spins In: ${b.spinsIn || 0}`}`;
+        // Bottle Cap vouchers named beside the total, so "25 Vouchers" here and "0/24" in the dropdown agree on sight.
+        const caps = Math.floor(Number(b.capVouchers) || 0);
+        const label = left === null ? 'Set Up Vault' : `${fmt(Number(b.size))} Vouchers${caps ? ` · ${caps} from Caps` : ''} · ${done ? 'Finished' : `Spins In: ${b.spinsIn || 0}`}`;
         out.push({ type: 2, style: left === null ? 1 : b.spinsIn && !done ? 3 : 2, label, custom_id: encodeState('spinsin', { ...state, focus: index }) });
     } else
     // Spins In first, then Upgrade (2026-10-18 14:57 EDT, his order for a Mythic Weapon armory).
@@ -1213,14 +1215,24 @@ function buildSpinsInModal(state, basket, index) {
     if (!b || !isArmoryKey(b.drawKey)) return null;
     const a = SERIES_ARMORY[b.drawKey];
     const components = [];
-    // SET UP VAULT (2026-12-11 12:07 EST): the rewards in one multi-select, one option per reward (five Minor weapons are five options), ticked from what the line is priced for; then the Bottle Cap vouchers and the spins in. Three fields, so the pop-up stays well under Discord's five.
+    // SET UP VAULT (2026-12-11 12:23 EST; first cut 12:05 EST): the weapons each get a how-many dropdown ("3 Major Weapons"), the operator skill and the epic characters share one tick list, then the Bottle Cap vouchers and the spins in: five fields, Discord's limit for a pop-up. The first cut put all twelve rewards in one tick list, which drew every ticked reward as a chip in the closed box (twelve on a fresh vault), the stacking he turned down on /draw prices' filter.
     if (isVaultKey(b.drawKey)) {
         const want = vaultWantOf(b);
-        const options = [];
+        const choice = require('../utils/formChoice').asChoice;
+        const vouch = n => `${n} Voucher${n === 1 ? '' : 's'}`;
+        // A plain dropdown, never a radio group: Discord drew the radio group with no option chosen though one carried `default` (dev bot, 2026-12-11 12:24 EST), and a closed dropdown shows the count picked in one line.
         a.vault.rewards.forEach((r, i) => {
-            for (let n = 1; n <= r.count; n++) options.push({ label: r.count > 1 ? `${r.name} ${n}` : r.name, value: `${r.id}:${n}`, description: `${r.vouchers} Voucher${r.vouchers === 1 ? '' : 's'} · ${fmt(r.vouchers * a.spins)} Spins`, emoji: emojis.parseEmoji(emojis[r.tier]), ...(want && n <= want[i] ? { default: true } : {}) });
+            if (r.picker !== 'count') return;
+            const options = [];
+            for (let n = 0; n <= r.count; n++) options.push({ label: n === 0 ? 'None' : `${n} ${r.short}${n === 1 ? '' : 's'}`, value: `${r.id}:${n}`, description: n === 0 ? 'Skip these' : `${vouch(n * r.vouchers)} · ${fmt(n * r.vouchers * a.spins)} Spins`, ...(want && want[i] === n ? { default: true } : {}) });
+            components.push({ type: 18, label: `${r.name}s`, description: `${vouch(r.vouchers)} each; ${r.count} in this vault. Leave out any you own.`, component: { type: 3, custom_id: `vr_${r.id}`, required: false, options } });
         });
-        components.push({ type: 18, label: 'Rewards You Want', description: 'Leave out any you already own. A reward costs its vouchers whichever one you pick.', component: require('../utils/formChoice').asChoice({ type: 3, custom_id: 'rewards', required: true, min_values: 1, max_values: options.length, options }) });
+        const rest = a.vault.rewards.map((r, i) => ({ r, i })).filter(x => x.r.picker !== 'count');
+        const options = [];
+        rest.forEach(({ r, i }) => {
+            for (let n = 1; n <= r.count; n++) options.push({ label: r.count > 1 ? `${r.name} ${n}` : r.name, value: `${r.id}:${n}`, description: `${vouch(r.vouchers)} · ${fmt(r.vouchers * a.spins)} Spins`, emoji: emojis.parseEmoji(emojis[r.tier]), ...(want && n <= want[i] ? { default: true } : {}) });
+        });
+        components.push({ type: 18, label: rest.map(x => `${x.r.short}${x.r.count > 1 ? 's' : ''}`).join(' & '), description: 'Tick the ones you want.', component: choice({ type: 3, custom_id: 'vr_rest', required: false, min_values: 0, max_values: options.length, options }) });
         components.push({ type: 18, label: 'Vouchers from Bottle Caps', description: `Optional. Vouchers you traded Bottle Caps for (${a.vault.capsPerVoucher} each) and have not spent.`,
             component: { type: 4, custom_id: 'caps', style: 1, required: false, max_length: 3, placeholder: 'e.g. 1', ...(b.capVouchers ? { value: String(b.capVouchers) } : {}) } });
         components.push({ type: 18, label: 'Spins toward the next voucher', description: `Optional. 0 to ${a.spins - 1}; a voucher is guaranteed every ${a.spins} spins.`,
@@ -1265,7 +1277,11 @@ function readVaultModal(drawKey, picked, capsRaw, spinsRaw) {
     const a = SERIES_ARMORY[drawKey];
     if (!a || !a.vault) return null;
     const values = (picked || []).map(String);
-    const want = a.vault.rewards.map(r => Math.min(r.count, values.filter(v => v.startsWith(`${r.id}:`)).length));
+    // A how-many dropdown's value is `id:count`; a tick-list option's is `id:n`, one per reward ticked.
+    const want = a.vault.rewards.map(r => {
+        const mine = values.filter(v => v.startsWith(`${r.id}:`));
+        return Math.min(r.count, r.picker === 'count' ? Math.max(0, ...mine.map(v => Number(v.split(':')[1]) || 0)) : mine.length);
+    });
     const notices = [];
     const capsText = String(capsRaw ?? '').trim().replace(/vouchers?$/i, '').trim();
     let caps = 0;

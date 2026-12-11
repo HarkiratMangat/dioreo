@@ -1390,14 +1390,15 @@ t('the Series Vault: 30 spins per Golden Voucher at 30 / 55 / 80 CP, rewards bou
     assert.strictEqual(armorySize({ ...line, capVouchers: 9 }), 0, 'caps that cover it all: finished, not unset');
     assert.strictEqual(armorySize({ drawKey: 'seriesVault', pullsDone: 0 }), null, 'no rewards picked yet');
     assert.strictEqual(bc('region_10', [{ drawKey: 'seriesVault', pullsDone: 0 }], false).total, 0, 'not priced until set up');
-    // Set Up Vault: the rewards (one option per reward, ticked from the line), Bottle Cap vouchers, spins in.
+    // Set Up Vault: a how-many dropdown per weapon kind, one tick list for the skill and the characters, then Bottle Cap vouchers and spins in: five fields, Discord's most.
     const modal = dc.buildSpinsInModal(dc.defaultState(), { region: 'region_10', banners: [line] }, 0);
-    assert.deepStrictEqual(modal.components.map(c => c.label), ['Rewards You Want', 'Vouchers from Bottle Caps', 'Spins toward the next voucher']);
-    const opts = modal.components[0].component.options;
-    assert.strictEqual(opts.length, 12, '3 major, 5 minor, 1 skill, 3 characters');
-    assert.deepStrictEqual(opts.filter(o => o.default).map(o => o.value), ['major:1', 'skill:1']);
+    assert.deepStrictEqual(modal.components.map(c => c.label), ['Major Legendary Weapons', 'Minor Legendary Weapons', 'Operator Skill & Epic Characters', 'Vouchers from Bottle Caps', 'Spins toward the next voucher']);
+    const pick = i => modal.components[i].component.options;
+    assert.deepStrictEqual([pick(0).length, pick(1).length, pick(2).length], [4, 6, 4], 'None to 3 majors, None to 5 minors, the skill and 3 characters');
+    assert.deepStrictEqual([0, 1, 2].flatMap(i => pick(i).filter(o => o.default).map(o => o.value)), ['major:1', 'minor:0', 'skill:1']);
+    assert.strictEqual(pick(0)[3].label, '3 Major Weapons');
     assert.doesNotThrow(() => new (require('discord.js').ModalBuilder)(modal).toJSON(), 'discord.js accepts the pop-up');
-    assert.deepStrictEqual(dc.readVaultModal('seriesVault', ['major:1', 'major:2', 'epic:1'], '1', '5'), { want: [2, 0, 0, 1], size: 11, caps: 1, spinsIn: 5, notice: null });
+    assert.deepStrictEqual(dc.readVaultModal('seriesVault', ['major:2', 'minor:0', 'epic:1', 'epic:3'], '1', '5'), { want: [2, 0, 0, 2], size: 12, caps: 1, spinsIn: 5, notice: null });
     const bad = dc.readVaultModal('seriesVault', ['minor:1'], 'lots', '30');
     assert.ok(bad.caps === null && bad.spinsIn === null && /Bottle Caps/.test(bad.notice) && /Spins In/.test(bad.notice), 'a field that does not read is named, never saved');
     assert.strictEqual(dc.vaultWantText({ ...line, capVouchers: 1 }), '1 Major Weapon · Operator Skill · 1 from Bottle Caps');
