@@ -1318,7 +1318,7 @@ async function listSeasonDraws(nowMs = Date.now()) {
             const endMs = cal && cal.endDate ? new Date(cal.endDate).getTime() : bpEndMs;
             if (!(endMs > nowMs)) continue;
         }
-        out.push({ id: String(d._id), kind: d.__kind, title: d.title, drawKey: d.priceType, date: d.date || null, size: d.priceType === 'armoryMythicWeapon' ? MYTHIC_ARMORY_SIZE : isVaultKey(d.priceType) ? vaultVouchers(d.priceType) : isArmoryKey(d.priceType) ? Math.max(1, armoryItemCount(d)) : null , ...(isVaultKey(d.priceType) ? { vaultWant: SERIES_ARMORY[d.priceType].vault.rewards.map(r => r.count) } : {}) });
+        out.push({ id: String(d._id), kind: d.__kind, title: d.title, drawKey: d.priceType, date: d.date || null, size: d.priceType === 'armoryMythicWeapon' ? MYTHIC_ARMORY_SIZE : isVaultKey(d.priceType) ? vaultVouchers(d.priceType) : isArmoryKey(d.priceType) ? Math.max(1, armoryItemCount(d)) : null, ...(isVaultKey(d.priceType) ? { vaultWant: SERIES_ARMORY[d.priceType].vault.rewards.map(r => r.count) } : {}) });
     }
     return out.sort((a, b) => new Date(a.date || 0) - new Date(b.date || 0));
 }

@@ -288,7 +288,8 @@ async function route(interaction) {
         // SET UP VAULT (2026-12-11 12:07 EST): the rewards, the Bottle Cap vouchers and the spins in. What reads is saved; a field that does not is kept as it was and named. Vouchers collected never exceed what is left to spin for.
         if (isVaultKey(line.drawKey)) {
             let picked = [];
-            for (const id of ['vr_major', 'vr_minor', 'vr_rest', ...require('../commands/drawprices').SERIES_ARMORY[line.drawKey].vault.rewards.map(r => `vr_${r.id}`)]) {
+            // One field per how-many reward (`vr_<id>`) and the shared tick list (`vr_rest`); commands/drawCalculator.js buildSpinsInModal.
+            for (const id of [...require('../commands/drawprices').SERIES_ARMORY[line.drawKey].vault.rewards.filter(r => r.picker === 'count').map(r => `vr_${r.id}`), 'vr_rest']) {
                 try { picked.push(...require('../utils/formChoice').readChoice(interaction, id)); } catch { /* a field this pop-up does not have */ }
             }
             let capsRaw = null;
