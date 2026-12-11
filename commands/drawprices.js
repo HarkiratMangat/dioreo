@@ -375,12 +375,14 @@ function buildVaultEntry(regionKey, key) {
     const holds = [`${weapons[0].count} Major + ${weapons[1].count} Minor Legendary Weapons`, ...rewards.filter(r => !['major', 'minor'].includes(r.id)).map(r => `${r.count} ${r.name}${r.count === 1 ? '' : 's'}`)].join(' · ');
     return [
         `**${tierIcon(a.tier)} ${a.name.toUpperCase()}**\n> ${emojis.cp2} ${cp(perVoucher)} Per Golden Voucher\n-# **Main Rewards:** ${holds}`,
-        `\`${formatCP(perSpin)} CP\` x ${a.spins} Spins ⌇ ${cp(perVoucher)}\n-# Every ${a.spins} spins guarantee 1 Golden Voucher, traded below for a main reward. Spins come 1 or 10 at a time, with no discount for 10.`,
+        `\`${formatCP(perSpin)} CP\` x ${a.spins} Spins ⌇ ${cp(perVoucher)}\n-# 1 Golden Voucher guaranteed every ${a.spins} spins. No discount for 10 spins.`,
         `### Voucher Exchange\n${rewards.map(r => `${tierIcon(r.tier)} **${r.name}** · ${plural(r.vouchers, 'Voucher')} ⌇ ${cp(r.vouchers * perVoucher)}`).join('\n')}`,
-        `### The Strategy\n${goal('Everything', vaultVouchers(key))}`,
+        // "Cost to Collect", not "The Strategy" (2026-12-11 12:38 EST, Harkirat: "i dont think strategy is the correct label/word for this situation"): these are the totals for a whole set, not a way to spin. The epic characters are a set too (his "add the 3 characters as well"). The hints trimmed the same minute ("slightly rebloat the hint texts to be more concise").
+        `### Cost to Collect\n${goal('Everything', vaultVouchers(key))}`,
         goal(`All ${weaponCount} Legendary Weapons`, weapons.reduce((n, r) => n + r.count * r.vouchers, 0)),
         goal(`All ${weapons[0].count} Major Weapons`, weapons[0].count * weapons[0].vouchers),
-        `> **Spin in 30s:** a voucher lands every ${a.spins} spins (three 10-spin bundles). Spins past your last voucher give nothing guaranteed until the next one, so stop on a multiple of ${a.spins}.\n> **Bottle Caps:** duplicate filler rewards turn into Bottle Caps as you spin, and ${a.vault.capsPerVoucher} Bottle Caps trade for 1 Golden Voucher on top of the one every ${a.spins} spins. You'll likely have the vouchers you need before using every guaranteed spin, so check your caps before buying the last bundle.`
+        goal(`All ${byId('epic').count} Epic Characters`, byId('epic').count * byId('epic').vouchers),
+        `> **Spin in 30s:** spins past your last voucher only count toward the next one.\n> **Bottle Caps:** duplicates turn into Bottle Caps, and ${a.vault.capsPerVoucher} trade for an extra voucher, so you'll likely finish early. Check your caps before the last bundle.`
     ];
 }
 
