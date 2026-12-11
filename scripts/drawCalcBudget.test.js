@@ -1375,7 +1375,7 @@ t('the Series Vault: 30 spins per Golden Voucher at 30 / 55 / 80 CP, rewards bou
     assert.ok(page.includes('**Major Legendary Weapon** · 5 Vouchers ⌇ **`4,500 CP`**') && page.includes('**Minor Legendary Weapon** · 3 Vouchers ⌇ **`2,700 CP`**') && page.includes('**Legendary Operator Skill** · 2 Vouchers ⌇ **`1,800 CP`**') && page.includes('**Epic Character** · 1 Voucher ⌇ **`900 CP`**'), page);
     assert.ok(page.includes('35 Vouchers · 1,050 Spins') && page.includes('**`31,500 CP`**') && page.includes('**All 8 Legendary Weapons**\n30 Vouchers') && page.includes('**All 3 Major Weapons**\n15 Vouchers') && page.includes('**All 3 Epic Characters**\n3 Vouchers · 90 Spins'), page);
     assert.ok(page.includes('### Cost to Collect') && !page.includes('The Strategy'), 'his word for it: not a strategy');
-    assert.ok(/Bottle Caps:\*\* duplicates turn into Bottle Caps, and 300 trade for an extra voucher/.test(page), 'the Bottle Caps note');
+    assert.ok(/Bottle Caps:\*\* duplicate rewards turn into Bottle Caps, and 300 caps trade for 1 extra Golden Voucher/.test(page), 'the Bottle Caps note');
     assert.ok(text('region_20', 3).includes('`55 CP` x 30 Spins ⌇ **`1,650 CP`**') && text('region_30', 3).includes('**`2,400 CP`** Per Golden Voucher') && text('region_30', 3).includes('**`84,000 CP`**'), 'everything at 30 CP is 35 x 2,400');
     assert.ok(!text('region_10', 2).includes('SERIES VAULT'), 'not on the armory page');
     assert.ok(text('region_10', 'fseriesVault').includes('SERIES VAULT') && !text('region_10', 'fseriesVault').includes('ARMORY'), 'the filter opens it alone');
