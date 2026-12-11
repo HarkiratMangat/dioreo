@@ -29,7 +29,7 @@ Only merged PRs get a permanent version number — see **Unreleased** at the bot
 ---
 
 
-## v3.30.0 — 2026-12-11 12:30 EST (#PR) — The Series Vault: a new draw type for the Fallout Series Vault, with its own /draw prices page and calculator pricing
+## v3.30.0 — 2026-12-11 12:30 EST (#284) — The Series Vault: a new draw type for the Fallout Series Vault, with its own /draw prices page and calculator pricing
 
 Harkirat's ask, 2026-12-11 11:53 EST: "update prod data and add info about the fallout series vault", with its prices and voucher rules, "use this information to design and structure the data for /draw prices, come up with the strategies, and integrate it into the draw calc", and a Bottle Caps note.
 
