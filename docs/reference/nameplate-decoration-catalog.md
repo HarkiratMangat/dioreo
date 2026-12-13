@@ -17,15 +17,15 @@ It was renamed from its original filename `all-nameplates-decorations.json` to `
 
 ## Verified structure
 
-Re-checked by parsing the file programmatically on 2026-11-04 10:12 EST, after the shop sync that added 24 SKUs (earlier: 2026-10-22 at 986 SKUs; first checked 2026-08-15 01:00 EDT, when it held 88 collections and 925 SKUs), not sampled by eye:
+Re-checked by parsing the file programmatically on 2026-12-12 21:43 EST, after the shop sync that added 47 SKUs (earlier: 2026-11-04 10:12 EST at 1,010 SKUs; 2026-10-22 at 986 SKUs; first checked 2026-08-15 01:00 EDT, when it held 88 collections and 925 SKUs), not sampled by eye:
 
-- **98 top-level collections** (e.g. `"Underworld"`, `"Solar Eclipse"`, `"Sunkissed"`, `"Palworld"`, `"Toy Story"`), each holding a `nameplates` array and a `decorations` array of design groups.
-- **267 nameplate design groups → 301 total SKUs (variants).**
-- **530 decoration design groups → 709 total SKUs (variants).**
-- **1,010 SKUs total, 0 duplicate `sku_id` values anywhere in the file.**
-- Every nameplate variant carries `palette` + `palette_hex` — 0 of 301 missing either field.
+- **103 top-level collections** (e.g. `"Underworld"`, `"Solar Eclipse"`, `"Sunkissed"`, `"Palworld"`, `"Toy Story"`), each holding a `nameplates` array and a `decorations` array of design groups.
+- **289 nameplate design groups → 323 total SKUs (variants).**
+- **553 decoration design groups → 734 total SKUs (variants).**
+- **1,057 SKUs total, 0 duplicate `sku_id` values anywhere in the file.**
+- Every nameplate variant carries `palette` + `palette_hex` — 0 of 323 missing either field.
 - No decoration variant carries `palette`/`palette_hex` — decorations have no bed/palette concept, confirmed 0 exceptions.
-- The `name` vs. `variant_label`/`variant_value` split is 100% consistent across all 1,010 entries: a single-variant group's one variant carries `name` (the plain design name); a multi-variant group's variants each carry `variant_label` + `variant_value` instead, never both — 0 exceptions found.
+- The `name` vs. `variant_label`/`variant_value` split is 100% consistent across all 1,057 entries: a single-variant group's one variant carries `name` (the plain design name); a multi-variant group's variants each carry `variant_label` + `variant_value` instead, never both — 0 exceptions found.
 
 ### Shape
 
@@ -85,7 +85,7 @@ Live-verified 2026-08-15 against two SKUs pulled directly from this file: Twilig
 
 ## Keeping it fresh
 
-`scripts/syncNameplateCatalog.py` fetches Discord's live `collectibles-categories/v2` endpoint and additively merges anything genuinely new into this file — existing entries are never rewritten or removed, and a run that finds nothing new leaves the file byte-identical (no spurious diff). Run it manually from the repo root:
+`scripts/syncNameplateCatalog.py` fetches Discord's live `collectibles-categories/v2` endpoint and additively merges anything genuinely new into this file — existing entries are never rewritten or removed, and a run that finds nothing new leaves the file byte-identical (no spurious diff). It reads each category's products, their colour variants, and the parts of its bundles: a bundle part can be a priced SKU listed nowhere else (six were, 2026-12-12 21:41 EST). Run it manually from the repo root:
 
 ```
 python3 scripts/syncNameplateCatalog.py            # fetch, merge, write

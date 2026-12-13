@@ -228,6 +228,17 @@ def collect_unique_items(live_data):
                 for variant in product.get("variants", []):
                     consider(dict(variant), cat_name)
 
+    # A bundle's parts can be priced SKUs that are listed nowhere else (six of 12 Days of Discord's, 2026-12-12 21:41 EST). A second pass, so a part that is also sold on its own keeps its standalone record and category.
+    for category in live_data.get("categories", []):
+        cat_name = category.get("name") or "Uncategorized"
+        for product in category.get("products", []):
+            # The part itself carries the name; its row in the bundle's `items` carries the palette.
+            rows = {str(row.get("sku_id")): row for row in product.get("items", [])}
+            for part in product.get("bundled_products", []):
+                sku = str(part.get("sku_id"))
+                if sku not in unique:
+                    consider({**rows.get(sku, {}), **part}, cat_name)
+
     return unique
 
 

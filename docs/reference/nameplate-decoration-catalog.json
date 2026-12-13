@@ -1,4 +1,633 @@
 {
+    "Deadpool/Wolverine": {
+        "decorations": [
+            {
+                "group_name": "Wolverine",
+                "base_sku_id": "1564417461074272356",
+                "variants": [
+                    {
+                        "sku_id": "1564417461074272356",
+                        "name": "Wolverine",
+                        "asset": "a_4d4cb68adc84f00a5520268fc9dc6b9c",
+                        "label": "Wolverine pops up at the top, unsheathes his claws, and slashes yellow claw marks."
+                    }
+                ]
+            },
+            {
+                "group_name": "Deadpool",
+                "base_sku_id": "1564412220744671322",
+                "variants": [
+                    {
+                        "sku_id": "1564412220744671322",
+                        "name": "Deadpool",
+                        "asset": "a_902e7a3cb3bf4575007f5f2bf428ab50",
+                        "label": "Deadpool lies on his stomach, kicking his feet as pink hearts float up."
+                    }
+                ]
+            }
+        ],
+        "nameplates": [
+            {
+                "group_name": "Deadpool/Wolverine",
+                "base_sku_id": "1564419285638582383",
+                "variants": [
+                    {
+                        "sku_id": "1564419285638582383",
+                        "name": "Deadpool/Wolverine",
+                        "asset": "nameplates/deadpool/wolverine/1564419285638582383/",
+                        "label": "Split Deadpool and Wolverine face on a red and yellow glow; halves swap.",
+                        "palette": "crimson",
+                        "palette_hex": "#900007"
+                    }
+                ]
+            },
+            {
+                "group_name": "Wolverine",
+                "base_sku_id": "1564419092574765086",
+                "variants": [
+                    {
+                        "sku_id": "1564419092574765086",
+                        "name": "Wolverine",
+                        "asset": "nameplates/wolverine/1564419092574765086/",
+                        "label": "Yellow gradient where Wolverine's crossed fists extend gleaming claws.",
+                        "palette": "lemon",
+                        "palette_hex": "#f6cd12"
+                    }
+                ]
+            },
+            {
+                "group_name": "Deadpool",
+                "base_sku_id": "1564418612779946105",
+                "variants": [
+                    {
+                        "sku_id": "1564418612779946105",
+                        "name": "Deadpool",
+                        "asset": "nameplates/deadpool/1564418612779946105/",
+                        "label": "Deadpool's gloved hands form a heart on a red gradient.",
+                        "palette": "crimson",
+                        "palette_hex": "#900007"
+                    }
+                ]
+            }
+        ]
+    },
+    "Trendz": {
+        "decorations": [
+            {
+                "group_name": "Huss Huss Huss",
+                "base_sku_id": "1580751025550401596",
+                "variants": [
+                    {
+                        "sku_id": "1580751025550401596",
+                        "asset": "a_1881efbc01e20d0b57c8f2b2b21434c1",
+                        "label": "Three yellow \"HUSS\" stickers arc over your avatar while a basketball bounces beside it.",
+                        "variant_label": "Basketball",
+                        "variant_value": "#ff7a1b"
+                    },
+                    {
+                        "sku_id": "1580752143046938785",
+                        "asset": "a_31abc8d40547c5133a3e2d3b3c0c7a87",
+                        "label": "Three silver \"HUSS\" stickers arc over your avatar.",
+                        "variant_label": "Base",
+                        "variant_value": "#a3a3a3"
+                    }
+                ]
+            }
+        ],
+        "nameplates": []
+    },
+    "Zenless Zone Zero": {
+        "decorations": [
+            {
+                "group_name": "Eous",
+                "base_sku_id": "1476286115227893903",
+                "variants": [
+                    {
+                        "sku_id": "1476286115227893903",
+                        "name": "Eous",
+                        "asset": "a_12f29d895aaa3c570f342d481ebc86cf",
+                        "label": "White and orange hood with animal ears and a bandana with the number \"01\"."
+                    }
+                ]
+            },
+            {
+                "group_name": "Burnice White",
+                "base_sku_id": "1476284432401825912",
+                "variants": [
+                    {
+                        "sku_id": "1476284432401825912",
+                        "name": "Burnice White",
+                        "asset": "a_ae0a2382687f86a8a6367033c5f67bb2",
+                        "label": "Blonde anime character with red visor sunglasses and gold hair accessories."
+                    }
+                ]
+            },
+            {
+                "group_name": "Billy Kid",
+                "base_sku_id": "1476286348318216293",
+                "variants": [
+                    {
+                        "sku_id": "1476286348318216293",
+                        "name": "Billy Kid",
+                        "asset": "a_f2589cca95809ff04390d2bdbf823dd8",
+                        "label": "Red and white collar with mechanical parts and a small pink heart"
+                    }
+                ]
+            },
+            {
+                "group_name": "Ellen Joe",
+                "base_sku_id": "1476286689528774717",
+                "variants": [
+                    {
+                        "sku_id": "1476286689528774717",
+                        "name": "Ellen Joe",
+                        "asset": "a_46317240ef6076c428700236a19aa6fd",
+                        "label": "Maid headpiece with grey monster jaws with sharp fangs."
+                    }
+                ]
+            },
+            {
+                "group_name": "Hoshimi Miyabi",
+                "base_sku_id": "1476286544359981149",
+                "variants": [
+                    {
+                        "sku_id": "1476286544359981149",
+                        "name": "Hoshimi Miyabi",
+                        "asset": "a_c8092128806507a66067c174c7ec1fb7",
+                        "label": "Ghost-like creature with blue flames and a tactical utility belt."
+                    }
+                ]
+            }
+        ],
+        "nameplates": [
+            {
+                "group_name": "Biggest Fan",
+                "base_sku_id": "1476288117223850160",
+                "variants": [
+                    {
+                        "sku_id": "1476288117223850160",
+                        "name": "Biggest Fan",
+                        "asset": "nameplates/biggest_fan/1476288117223850160/",
+                        "label": "Colorful robot bunny holding neon sticks with hearts floating behind.",
+                        "palette": "bubble_gum",
+                        "palette_hex": "#dc3e97"
+                    }
+                ]
+            },
+            {
+                "group_name": "Overtimeboo",
+                "base_sku_id": "1476287649194180758",
+                "variants": [
+                    {
+                        "sku_id": "1476287649194180758",
+                        "name": "Overtimeboo",
+                        "asset": "nameplates/overtimeboo/1476287649194180758/",
+                        "label": "Angry robot bunny holding a monitor displaying a bar chart",
+                        "palette": "cobalt",
+                        "palette_hex": "#0131c2"
+                    }
+                ]
+            },
+            {
+                "group_name": "One-Dennyboo",
+                "base_sku_id": "1476287390107832320",
+                "variants": [
+                    {
+                        "sku_id": "1476287390107832320",
+                        "name": "One-Dennyboo",
+                        "asset": "nameplates/one-dennyboo/1476287390107832320/",
+                        "label": "Gold and black background with a tired white bunny with steam rising.",
+                        "palette": "lemon",
+                        "palette_hex": "#f6cd12"
+                    }
+                ]
+            },
+            {
+                "group_name": "Eous",
+                "base_sku_id": "1476287889938714644",
+                "variants": [
+                    {
+                        "sku_id": "1476287889938714644",
+                        "name": "Eous",
+                        "asset": "nameplates/eous/1476287889938714644/",
+                        "label": "White and black robot bunny winking and popping up from the bottom of screen. ",
+                        "palette": "violet",
+                        "palette_hex": "#730bc8"
+                    }
+                ]
+            },
+            {
+                "group_name": "Billy Kid",
+                "base_sku_id": "1476288377253789889",
+                "variants": [
+                    {
+                        "sku_id": "1476288377253789889",
+                        "name": "Billy Kid",
+                        "asset": "nameplates/billy_kid/1476288377253789889/",
+                        "label": "Guns and bullet casings inside a jagged speech bubble.",
+                        "palette": "crimson",
+                        "palette_hex": "#900007"
+                    }
+                ]
+            },
+            {
+                "group_name": "Ellen Joe",
+                "base_sku_id": "1476288619277979648",
+                "variants": [
+                    {
+                        "sku_id": "1476288619277979648",
+                        "name": "Ellen Joe",
+                        "asset": "nameplates/ellen_joe/1476288619277979648/",
+                        "label": "Glittering star on the fin of a black and grey shark.",
+                        "palette": "white",
+                        "palette_hex": "#ffffff"
+                    }
+                ]
+            },
+            {
+                "group_name": "Hoshimi Miyabi",
+                "base_sku_id": "1476287033742721187",
+                "variants": [
+                    {
+                        "sku_id": "1476287033742721187",
+                        "name": "Hoshimi Miyabi",
+                        "asset": "nameplates/hoshimi_miyabi/1476287033742721187/",
+                        "label": "Teal background with a ghost-like creature with blue flames and a red eye.",
+                        "palette": "teal",
+                        "palette_hex": "#086460"
+                    }
+                ]
+            }
+        ]
+    },
+    "Dark Mode Friday": {
+        "decorations": [
+            {
+                "group_name": "Heartbloom Noir",
+                "base_sku_id": "1572013655120281710",
+                "variants": [
+                    {
+                        "sku_id": "1572013655120281710",
+                        "name": "Heartbloom Noir",
+                        "asset": "a_0f53d62e524a7974cdf46ae0c1e817eb",
+                        "label": "A glossy chrome heart that blooms into a glowing black heart ringed by flowers, bubbles and sparkles."
+                    }
+                ]
+            },
+            {
+                "group_name": "Crystal Crown Noir",
+                "base_sku_id": "1572013588174999663",
+                "variants": [
+                    {
+                        "sku_id": "1572013588174999663",
+                        "name": "Crystal Crown Noir",
+                        "asset": "a_87f9e673509915fdda4f7707037a16e5",
+                        "label": "A spiked dark crown arching over the avatar, draped with beaded chains and dangling crystal charms."
+                    }
+                ]
+            },
+            {
+                "group_name": "Lord of the Dead Noir",
+                "base_sku_id": "1572013304388255876",
+                "variants": [
+                    {
+                        "sku_id": "1572013304388255876",
+                        "name": "Lord of the Dead Noir",
+                        "asset": "a_de276ee9b42ceb13184943645c5f9ca9",
+                        "label": "A row of grinning skulls beneath the avatar, with pale ghostly flames rising up behind them."
+                    }
+                ]
+            },
+            {
+                "group_name": "Aurora Fox Noir",
+                "base_sku_id": "1572013128617562213",
+                "variants": [
+                    {
+                        "sku_id": "1572013128617562213",
+                        "name": "Aurora Fox Noir",
+                        "asset": "a_472135fb3346a7a149026b144b2d1c49",
+                        "label": "A silver ring framed by fluffy grey fox ears on top and a bushy fox tail curling around the bottom."
+                    }
+                ]
+            },
+            {
+                "group_name": "Butterfly Waltz Noir",
+                "base_sku_id": "1572013057725436028",
+                "variants": [
+                    {
+                        "sku_id": "1572013057725436028",
+                        "name": "Butterfly Waltz Noir",
+                        "asset": "a_d9dd0620eec037ad07b605deaa1a4c80",
+                        "label": "Glowing black butterflies flutter in a swirling arc around the avatar among faint drifting sparkles."
+                    }
+                ]
+            },
+            {
+                "group_name": "Cat Ears Noir",
+                "base_sku_id": "1572012891253768202",
+                "variants": [
+                    {
+                        "sku_id": "1572012891253768202",
+                        "name": "Cat Ears Noir",
+                        "asset": "a_32e9379e4e5948e892cc29c2a87f5b90",
+                        "label": "Pointed black cat ears on top of the avatar with three white whiskers sticking out on each side."
+                    }
+                ]
+            },
+            {
+                "group_name": "Eye See You",
+                "base_sku_id": "1572012559715008552",
+                "variants": [
+                    {
+                        "sku_id": "1572012559715008552",
+                        "name": "Eye See You",
+                        "asset": "a_8f70b6172e13d7934a8a02349745c4b6",
+                        "label": "A wreath of black writhing tendrils dotted with staring eyeballs, with a small heart woven at the center."
+                    }
+                ]
+            },
+            {
+                "group_name": "Hold Me <3",
+                "base_sku_id": "1572012360783102043",
+                "variants": [
+                    {
+                        "sku_id": "1572012360783102043",
+                        "name": "Hold Me <3",
+                        "asset": "a_1d5cb0137e4cb142f255fa4600956d06",
+                        "label": "Two bony clawed monster hands with fanged mouths curl around the avatar, forming a heart shape."
+                    }
+                ]
+            },
+            {
+                "group_name": "Bunny Maid",
+                "base_sku_id": "1572010333650944080",
+                "variants": [
+                    {
+                        "sku_id": "1572010333650944080",
+                        "name": "Bunny Maid",
+                        "asset": "a_fb18f61bbccf0b818e3a4951a88239b0",
+                        "label": "Frilly black-and-white maid headband with floppy bunny ears, pearl trim and black bows on each side."
+                    }
+                ]
+            }
+        ],
+        "nameplates": [
+            {
+                "group_name": "Spirit Wolf Noir",
+                "base_sku_id": "1572014670087323768",
+                "variants": [
+                    {
+                        "sku_id": "1572014670087323768",
+                        "name": "Spirit Wolf Noir",
+                        "asset": "nameplates/spirit_wolf_noir/1572014670087323768/",
+                        "label": "A glowing pale wolf eye gazes out from a swirl of shaggy dark fur on the right side of the nameplate.",
+                        "palette": "black",
+                        "palette_hex": "#000000"
+                    }
+                ]
+            },
+            {
+                "group_name": "Moon Bloom Noir",
+                "base_sku_id": "1572014540537725059",
+                "variants": [
+                    {
+                        "sku_id": "1572014540537725059",
+                        "name": "Moon Bloom Noir",
+                        "asset": "nameplates/moon_bloom_noir/1572014540537725059/",
+                        "label": "A glowing crescent moon on the right side of the nameplate, surrounded by small twinkling stars.",
+                        "palette": "black",
+                        "palette_hex": "#000000"
+                    }
+                ]
+            },
+            {
+                "group_name": "Star Struck Noir",
+                "base_sku_id": "1572014460439236760",
+                "variants": [
+                    {
+                        "sku_id": "1572014460439236760",
+                        "name": "Star Struck Noir",
+                        "asset": "nameplates/star_struck_noir/1572014460439236760/",
+                        "label": "A glowing crescent moon over soft night clouds on the right, with twinkling stars and a shooting star.",
+                        "palette": "black",
+                        "palette_hex": "#000000"
+                    }
+                ]
+            },
+            {
+                "group_name": "Butterfly Waltz Noir",
+                "base_sku_id": "1572014352939094118",
+                "variants": [
+                    {
+                        "sku_id": "1572014352939094118",
+                        "name": "Butterfly Waltz Noir",
+                        "asset": "nameplates/butterfly_waltz_noir/1572014352939094118/",
+                        "label": "Small glowing black butterflies drift across the nameplate through a soft haze of floating sparkles.",
+                        "palette": "black",
+                        "palette_hex": "#000000"
+                    }
+                ]
+            },
+            {
+                "group_name": "Cat Beans Noir",
+                "base_sku_id": "1572014234622107708",
+                "variants": [
+                    {
+                        "sku_id": "1572014234622107708",
+                        "name": "Cat Beans Noir",
+                        "asset": "nameplates/cat_beans_noir/1572014234622107708/",
+                        "label": "A black cat paw rises from the bottom right corner of the nameplate, showing off its soft white toe beans.",
+                        "palette": "white",
+                        "palette_hex": "#ffffff"
+                    }
+                ]
+            },
+            {
+                "group_name": "Wandering Eyes",
+                "base_sku_id": "1572014083983671376",
+                "variants": [
+                    {
+                        "sku_id": "1572014083983671376",
+                        "name": "Wandering Eyes",
+                        "asset": "nameplates/wandering_eyes/1572014083983671376/",
+                        "label": "Dark twisting tendrils creep in from the right, full of eyeballs that glance around in every direction.",
+                        "palette": "black",
+                        "palette_hex": "#000000"
+                    }
+                ]
+            },
+            {
+                "group_name": "Love Bites",
+                "base_sku_id": "1572013975967633548",
+                "variants": [
+                    {
+                        "sku_id": "1572013975967633548",
+                        "name": "Love Bites",
+                        "asset": "nameplates/love_bites/1572013975967633548/",
+                        "label": "Two clawed monster hands with fanged mouths form a heart on the right, as small hearts float nearby.",
+                        "palette": "white",
+                        "palette_hex": "#ffffff"
+                    }
+                ]
+            },
+            {
+                "group_name": "Bunny Rawr",
+                "base_sku_id": "1572013769112948846",
+                "variants": [
+                    {
+                        "sku_id": "1572013769112948846",
+                        "name": "Bunny Rawr",
+                        "asset": "nameplates/bunny_rawr/1572013769112948846/",
+                        "label": "A stitched plush bunny in a maid headband peeks in from the right, with an eyepatch and button eye.",
+                        "palette": "white",
+                        "palette_hex": "#ffffff"
+                    }
+                ]
+            }
+        ]
+    },
+    "12 Days of Discord": {
+        "decorations": [
+            {
+                "group_name": "Cinnamoroll Fluffy Hood",
+                "base_sku_id": "1574562119133958204",
+                "variants": [
+                    {
+                        "sku_id": "1574562119133958204",
+                        "name": "Cinnamoroll Fluffy Hood",
+                        "asset": "a_670fd9df2f872c0822fba9aa3b33314e",
+                        "label": "A fluffy white Cinnamoroll hood with braided ties and pom-poms wraps the avatar as snowflakes drift."
+                    }
+                ]
+            },
+            {
+                "group_name": "Yuletide Treasure",
+                "base_sku_id": "1574565038050779227",
+                "variants": [
+                    {
+                        "sku_id": "1574565038050779227",
+                        "name": "Yuletide Treasure",
+                        "asset": "a_bcee06bb435b2dac49a952cf031d12d5",
+                        "label": "An evergreen wreath with red berries, a big red bow, and a flickering candle encircling the avatar."
+                    }
+                ]
+            },
+            {
+                "group_name": "Frost Bloom",
+                "base_sku_id": "1574564908169830481",
+                "variants": [
+                    {
+                        "sku_id": "1574564908169830481",
+                        "name": "Frost Bloom",
+                        "asset": "a_df8719f4731b22df0d79589fe631507e",
+                        "label": "An icy crystal ring around the avatar with frosted blue poinsettias at the corners and twinkling frost."
+                    }
+                ]
+            },
+            {
+                "group_name": "Hello Kitty Snowfall",
+                "base_sku_id": "1574561354172338366",
+                "variants": [
+                    {
+                        "sku_id": "1574561354172338366",
+                        "name": "Hello Kitty Snowfall",
+                        "asset": "a_a443bf538b749c83e8cfe4cff7986c47",
+                        "label": "Hello Kitty in a pink scarf sits beside a snowy trail as snowflakes swirl up and a mini Kitty peeks in."
+                    }
+                ]
+            },
+            {
+                "group_name": "Winter Wraithling",
+                "base_sku_id": "1574555447006990356",
+                "variants": [
+                    {
+                        "sku_id": "1574555447006990356",
+                        "asset": "a_23af33fe2c3fab0608c16a280d32e79b",
+                        "label": "A skeletal ghoul in a Santa hat crawls around the avatar, tangled in a strand of colorful holiday lights.",
+                        "variant_label": "Multicolor",
+                        "variant_value": "#ff961e"
+                    },
+                    {
+                        "sku_id": "1574864759109713960",
+                        "asset": "a_1311392c555376ca1e9a20b6ac09a423",
+                        "label": "A skeletal ghoul in a Santa hat crawls around the avatar, tangled in a strand of white holiday lights.",
+                        "variant_label": "White",
+                        "variant_value": "#f9e8d3"
+                    }
+                ]
+            },
+            {
+                "group_name": "Snow Flurries",
+                "base_sku_id": "1574550629324431561",
+                "variants": [
+                    {
+                        "sku_id": "1574550629324431561",
+                        "name": "Snow Flurries",
+                        "asset": "a_ea9ca1dc8bb069ccea6e62cb7970ec91",
+                        "label": "A ring of sparkling blue snow that swirls around the avatar, glittering as the flurries drift and spin."
+                    }
+                ]
+            }
+        ],
+        "nameplates": [
+            {
+                "group_name": "Cinnamoroll Ice Skating",
+                "base_sku_id": "1574571570045657261",
+                "variants": [
+                    {
+                        "sku_id": "1574571570045657261",
+                        "name": "Cinnamoroll Ice Skating",
+                        "asset": "nameplates/cinnamoroll_ice_skating/1574571570045657261/",
+                        "label": "Cinnamoroll glides on ice skates past a row of snowy pine trees on a pale sky-blue background.",
+                        "palette": "sky",
+                        "palette_hex": "#0080b7"
+                    }
+                ]
+            },
+            {
+                "group_name": "Boughs of Holly",
+                "base_sku_id": "1574568702391623730",
+                "variants": [
+                    {
+                        "sku_id": "1574568702391623730",
+                        "name": "Boughs of Holly",
+                        "asset": "nameplates/boughs_of_holly/1574568702391623730/",
+                        "label": "A holly sprig tied with a red ribbon bow on a forest-green background, with golden sparkles twinkling.",
+                        "palette": "forest",
+                        "palette_hex": "#2d5401"
+                    }
+                ]
+            },
+            {
+                "group_name": "Snow Day",
+                "base_sku_id": "1574557542804095046",
+                "variants": [
+                    {
+                        "sku_id": "1574557542804095046",
+                        "name": "Snow Day",
+                        "asset": "nameplates/snow_day/1574557542804095046/",
+                        "label": "Glittering streams of blue snow swirl and sparkle across a deep cobalt background.",
+                        "palette": "cobalt",
+                        "palette_hex": "#0131c2"
+                    }
+                ]
+            },
+            {
+                "group_name": "Yule Cat",
+                "base_sku_id": "1574557184585629726",
+                "variants": [
+                    {
+                        "sku_id": "1574557184585629726",
+                        "name": "Yule Cat",
+                        "asset": "nameplates/yule_cat/1574557184585629726/",
+                        "label": "A giant black cat tangled in colorful lights and a red bow looms over a snowy village as snow falls.",
+                        "palette": "white",
+                        "palette_hex": "#ffffff"
+                    }
+                ]
+            }
+        ]
+    },
     "The Nightmare Before Christmas": {
         "decorations": [
             {
