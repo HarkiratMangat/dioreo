@@ -29,7 +29,19 @@ Only merged PRs get a permanent version number — see **Unreleased** at the bot
 ---
 
 
-## v3.30.0 — 2026-12-11 12:30 EST (#284) — The Series Vault: a new draw type for the Fallout Series Vault, with its own /draw prices page and calculator pricing
+## v3.30.1 — 2026-12-12 22:09 EST (#285) — 47 new nameplates and decorations in the shop catalogue
+
+Harkirat's ask, 2026-12-12 21:35 EST: "check the discord shop catalogue and update it with any new items".
+
+### Added
+- **47 nameplates and decorations** from the live Discord shop (1,010 → 1,057), from Deadpool/Wolverine, Trendz, Zenless Zone Zero, Dark Mode Friday and 12 Days of Discord.
+
+### Fixed
+- **`scripts/syncNameplateCatalog.py` skipped priced items that are listed only as parts of a bundle** (six of them this time). It now reads `bundled_products` too, taking a nameplate's palette from the bundle's `items` row.
+
+---
+
+## v3.30.0 — 2026-12-11 12:30 EST (#284 · `b41140af`) — The Series Vault: a new draw type for the Fallout Series Vault, with its own /draw prices page and calculator pricing
 
 Harkirat's ask, 2026-12-11 11:53 EST: "update prod data and add info about the fallout series vault", with its prices and voucher rules, "use this information to design and structure the data for /draw prices, come up with the strategies, and integrate it into the draw calc", and a Bottle Caps note.
 

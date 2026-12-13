@@ -334,6 +334,7 @@ The **story** behind the bot: discoveries, bugs and their real root causes, the 
 - 2026-12-09 21:34 EST — Getting Season 11 live: offers and sales, a page Discord refused, and two titles that looked like one (v3.28.0)
 - 2026-12-10 02:53 EST — Ten /calendar and /draws tweaks: a Double CP flag nobody meant to set, two draw pages, and a guide that never worked (v3.29.0)
 - 2026-12-11 12:30 EST — The Series Vault, a draw type for the Fallout Series Vault (v3.30.0)
+- 2026-12-12 22:09 EST — 47 new shop items, and six the sync script had never been able to see (v3.30.1)
 - *Earlier milestones* `[backfill — expand later from transcripts]`
 
 **Part B — Lessons Ledger (thematic, no dated entries)** — reusable takeaways grouped by theme: War stories / root causes · Walk-backs & reversals · Design decisions & the "why" · Platform / library gotchas · Process lessons / tips · Concerns / open risks · Collaboration insights.
@@ -5276,6 +5277,16 @@ It went in as an armory whose item is a voucher rather than a new subsystem. A c
 ### Lessons
 - **Delete by an anchor that cannot be found twice.** The pop-up rewrite sliced from the first "SET UP VAULT" comment to the next closing brace and took 230 lines of the calculator with it; the comment also opened the button's code above. A size assert on the slice caught the second attempt before it wrote.
 - **Discord's radio group ignored a default option** on the dev bot, and its client kept a cancelled form's picks across re-opens until the page reloaded. A plain dropdown shows the chosen count in its closed box, which is what this pop-up needed.
+
+## 2026-12-12 22:09 EST — 47 new shop items, and six the sync script had never been able to see (v3.30.1)
+
+The shop sync was a routine run: fetch, merge, commit. It reported 41 new items.
+
+Before trusting that, the live response was walked a second time, independently of the script: every record anywhere in it that is a decoration or a nameplate, compared against the file. Six were missing. All six were priced items listed only as parts of a 12 Days of Discord bundle, and the script had only ever read products and their colour variants.
+
+The first fix added them without a palette, and a check on every nameplate caught it: a bundle part carries the name, while the palette sits on the same item's row inside the bundle. The script now joins the two.
+
+**Lesson:** a sync script saying "up to date" only means nothing is new among the places it looks. Check completeness from the data, not from the script.
 
 # Part B — Lessons Ledger (thematic)
 
